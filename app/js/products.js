@@ -7,6 +7,8 @@ import { mountPdfImporter } from './import-pdf.js';
 
 const P = { meta: null, items: [], total: 0, page: 0, pages: 0, q: '', status: '', loading: false, error: '', token: 0 };
 let host = null, C = null, E = null, listBox = null, bar = null, seoRefs = null, bulkBtn = null;
+const selectedProducts = new Set();
+let bulkBusy = false;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const nfa = new Intl.NumberFormat('fa-IR');
 const fmt = (v) => { const n = Math.round(+v || 0); return n ? nfa.format(n) : '—'; };
@@ -54,7 +56,7 @@ async function loadMeta() {
 
 async function loadList(reset) {
   if (P.loading && !reset) return;
-  if (reset) { P.items = []; P.page = 0; P.pages = 0; P.total = 0; }
+  if (reset) { P.items = []; P.page = 0; P.pages = 0; P.total = 0; selectedProducts.clear(); }
   const token = ++P.token;
   P.loading = true; P.error = ''; drawList();
   try {
@@ -90,6 +92,28 @@ function drawList() {
   if (!listBox || E) return;
   const out = [];
   const noSeo = P.meta && !seoWritable();
+  const selectable = P.items.length > 0;
+  if (selectable) {
+    const allSelected = P.items.every((p) => selectedProducts.has(Number(p.id)));
+    const selectAll = h('input', { type: 'checkbox', class: 'prow-check', 'aria-label': 'انتخاب همه محصولات این فهرست' });
+    selectAll.checked = allSelected;
+    selectAll.disabled = bulkBusy;
+    selectAll.addEventListener('change', () => {
+      if (selectAll.checked) P.items.forEach((p) => selectedProducts.add(Number(p.id)));
+      else P.items.forEach((p) => selectedProducts.delete(Number(p.id)));
+      drawList();
+    });
+    const ids = P.items.filter((p) => selectedProducts.has(Number(p.id)));
+    const draftCount = ids.filter((p) => p.status === 'draft').length;
+    const toolbar = h('section', { class: 'card bulk-toolbar' },
+      h('div', { class: 'bulk-select-all', style: { display: 'flex', alignItems: 'center', gap: '8px' } }, selectAll, h('span', {}, `انتخاب همه محصولات بارگذاری‌شده (${P.items.length})`)),
+      h('div', { class: 'bulk-count' }, `${ids.length} محصول انتخاب شده`),
+      h('div', { class: 'btnrow bulk-actions' },
+        h('button', { type: 'button', class: 'btn sm ghost', disabled: bulkBusy || !ids.length, onclick: bulkPrice }, 'تغییر گروهی قیمت'),
+        h('button', { type: 'button', class: 'btn sm ghost', disabled: bulkBusy || !ids.length, onclick: bulkStock }, 'تغییر گروهی موجودی'),
+        h('button', { type: 'button', class: 'btn sm danger', disabled: bulkBusy || !draftCount, onclick: bulkDelete }, `حذف پیش‌نویس‌ها${draftCount ? ` (${draftCount})` : ''}`)));
+    out.push(toolbar);
+  }
   for (const p of P.items) {
     const isVar = p.type === 'variable';
     const price = isVar
@@ -97,7 +121,16 @@ function drawList() {
       : p.sale_price
         ? [h('b', {}, fmt(p.price)), h('s', {}, fmt(p.regular_price))]
         : [h('b', {}, fmt(p.price))];
-    out.push(h('button', { type: 'button', class: 'prow', onclick: () => openEdit(p.id) },
+    const check = h('input', { type: 'checkbox', class: 'prow-check', 'aria-label': `انتخاب ${p.name || 'محصول'}` });
+    check.checked = selectedProducts.has(Number(p.id));
+    check.disabled = bulkBusy;
+    check.addEventListener('click', (ev) => ev.stopPropagation());
+    check.addEventListener('change', () => {
+      if (check.checked) selectedProducts.add(Number(p.id));
+      else selectedProducts.delete(Number(p.id));
+      drawList();
+    });
+    const open = h('button', { type: 'button', class: 'prow', onclick: () => openEdit(p.id) },
       h('div', { class: 'pthumb' }, p.image && p.image.url ? h('img', { src: p.image.url, alt: '', loading: 'lazy' }) : icon('image', 22)),
       h('div', { class: 'pinfo' },
         h('div', { class: 'pname' }, p.name || '(بدون نام)'),
@@ -106,13 +139,98 @@ function drawList() {
           isVar ? h('span', { class: 'tag', 'data-vtag': '1' }, `چندگزینه‌ای · ${new Intl.NumberFormat('fa-IR').format(p.variations_count || 0)}`) : null,
           p.status !== 'publish' ? h('span', { class: 'tag' }, p.status === 'draft' ? 'پیش‌نویس' : 'در انتظار') : null,
           p.stock_status === 'outofstock' ? h('span', { class: 'tag bad' }, 'ناموجود') : null,
-          noSeo ? null : h('span', { class: 'tag ' + (p.seo_set ? 'ok' : 'warn') }, p.seo_set ? 'سئو تنظیم‌شده' : 'سئو ناقص')))));
+          noSeo ? null : h('span', { class: 'tag ' + (p.seo_set ? 'ok' : 'warn') }, p.seo_set ? 'سئو تنظیم‌شده' : 'سئو ناقص'))));
+    out.push(h('div', { class: 'prow-select-wrap', style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+      h('label', { class: 'prow-check-label', style: { display: 'flex', alignItems: 'center', padding: '8px' } }, check),
+      h('div', { style: { flex: '1', minWidth: '0' } }, open)));
   }
   if (P.loading) out.push(h('div', { class: 'loading sm' }, h('div', { class: 'spin' })));
   else if (P.error) out.push(h('div', { class: 'msg bad' }, P.error, ' ', h('button', { type: 'button', class: 'btn sm', onclick: () => loadList(true) }, 'تلاش دوباره')));
   else if (!P.items.length) out.push(h('p', { class: 'help empty' }, P.q ? 'محصولی با این جست‌وجو پیدا نشد.' : 'هنوز محصولی ثبت نشده است.'));
   else if (P.page < P.pages) out.push(h('button', { type: 'button', class: 'btn ghost more', onclick: () => loadList(false) }, `نمایش بیشتر (${P.items.length} از ${P.total})`));
   listBox.replaceChildren(...out);
+}
+
+/* -------- عملیات گروهی -------- */
+function selectedRows() {
+  return P.items.filter((p) => selectedProducts.has(Number(p.id)));
+}
+function faNumber(value) {
+  return String(value ?? '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٬,]/g, '').trim();
+}
+function validBulkNumber(value, allowZero = true) {
+  const s = faNumber(value);
+  if (!/^\d{1,12}(\.\d{1,4})?$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) && (allowZero ? n >= 0 : n > 0) ? n : null;
+}
+async function runBulk(body) {
+  if (bulkBusy) return;
+  bulkBusy = true; drawList();
+  try {
+    const r = await C.call('/bazar/v1/products/bulk', { method: 'POST', body });
+    const success = Number(r.success || 0), failed = Number(r.failed || 0), skipped = Number(r.skipped || 0);
+    selectedProducts.clear();
+    await loadList(true);
+    C.toast(`${success} محصول با موفقیت تغییر کرد${failed ? ` · ${failed} ناموفق` : ''}${skipped ? ` · ${skipped} رد شد` : ''}`, failed ? 'bad' : 'ok');
+    if (r.results && r.results.length && failed) {
+      const first = r.results.find((x) => !x.success);
+      if (first && first.message) C.toast(`نمونه خطا: ${first.name || first.id} — ${first.message}`, 'bad');
+    }
+  } catch (e) {
+    C.toast(e.message || 'عملیات گروهی انجام نشد.', 'bad');
+  } finally {
+    bulkBusy = false;
+    if (!E) drawList();
+  }
+}
+async function bulkPrice() {
+  const rows = selectedRows();
+  if (!rows.length) return;
+  const eligible = rows.filter((p) => ['simple', 'external'].includes(p.type));
+  const skipped = rows.length - eligible.length;
+  const mode = prompt('نوع تغییر قیمت را انتخاب کنید:\n1 افزایش درصدی\n2 کاهش درصدی\n3 افزایش مبلغ ثابت\n4 کاهش مبلغ ثابت\n5 تعیین قیمت ثابت (حذف قیمت تخفیف)', '1');
+  const modes = { '1': 'percent_increase', '2': 'percent_decrease', '3': 'amount_increase', '4': 'amount_decrease', '5': 'set' };
+  const action = modes[faNumber(mode)];
+  if (!action) return;
+  const raw = prompt(action === 'percent_increase' || action === 'percent_decrease' ? 'درصد تغییر را وارد کنید (مثلاً ۱۰):' : `مبلغ را به ${((P.meta && P.meta.currency) || 'واحد پول سایت')} وارد کنید:`);
+  if (raw == null) return;
+  const value = validBulkNumber(raw, action === 'set');
+  if (value == null || (action.startsWith('percent') && value > 500) || (action === 'set' && value <= 0)) {
+    C.toast('مقدار واردشده معتبر نیست.', 'bad'); return;
+  }
+  const summary = `${eligible.length} محصول قابل تغییر${skipped ? ` و ${skipped} محصول چندگزینه‌ای خارج از عملیات` : ''}`;
+  if (!confirm(`تغییر قیمت برای ${summary} انجام شود؟\nنوع عملیات: ${action === 'set' ? 'قیمت ثابت' : action.includes('percent') ? 'درصدی' : 'مبلغ ثابت'}\nمقدار: ${value}${action.includes('percent') ? '٪' : ' ' + ((P.meta && P.meta.currency) || '')}\nقیمت تخفیف در حالت قیمت ثابت پاک می‌شود.`)) return;
+  await runBulk({ operation: 'price', ids: rows.map((p) => Number(p.id)), action, value });
+}
+async function bulkStock() {
+  const rows = selectedRows();
+  if (!rows.length) return;
+  const eligible = rows.filter((p) => ['simple', 'external'].includes(p.type));
+  const skipped = rows.length - eligible.length;
+  const mode = prompt('نوع تغییر موجودی را انتخاب کنید:\n1 تعیین تعداد موجودی\n2 افزایش تعداد\n3 کاهش تعداد\n4 تغییر وضعیت موجودی', '1');
+  const modes = { '1': 'set_quantity', '2': 'increase_quantity', '3': 'decrease_quantity', '4': 'set_status' };
+  const action = modes[faNumber(mode)];
+  if (!action) return;
+  let value;
+  if (action === 'set_status') {
+    const status = prompt('وضعیت را انتخاب کنید:\n1 موجود\n2 ناموجود\n3 پیش‌سفارش', '1');
+    value = ({ '1': 'instock', '2': 'outofstock', '3': 'onbackorder' })[faNumber(status)];
+    if (!value) return;
+  } else {
+    const raw = prompt('تعداد را وارد کنید:');
+    if (raw == null) return;
+    value = validBulkNumber(raw);
+    if (value == null || !Number.isInteger(value)) { C.toast('تعداد باید عدد صحیح و صفر یا بیشتر باشد.', 'bad'); return; }
+  }
+  if (!confirm(`عملیات موجودی روی ${eligible.length} محصول انجام شود؟${skipped ? `\n${skipped} محصول چندگزینه‌ای از عملیات خارج می‌شود.` : ''}${action === 'set_status' ? '\nبا تغییر وضعیت، مدیریت تعداد موجودی غیرفعال می‌شود.' : ''}`)) return;
+  await runBulk({ operation: 'stock', ids: rows.map((p) => Number(p.id)), action, value });
+}
+async function bulkDelete() {
+  const rows = selectedRows().filter((p) => p.status === 'draft');
+  if (!rows.length) { C.toast('فقط پیش‌نویس‌های انتخاب‌شده قابل حذف هستند.', 'bad'); return; }
+  if (!confirm(`${rows.length} پیش‌نویس به زباله‌دان وردپرس منتقل شود؟ محصولات منتشرشده حذف نمی‌شوند و امکان بازیابی وجود دارد.`)) return;
+  await runBulk({ operation: 'delete_drafts', ids: rows.map((p) => Number(p.id)) });
 }
 
 /* ================= ویرایش ================= */
