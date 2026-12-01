@@ -63,7 +63,7 @@ with sync_playwright() as p:
 
     pg.goto(BASE + '/app/'); pg.wait_for_selector('.connect')
     pg.fill('input[placeholder="https://sungold.ir"]', BASE); pg.fill('input[placeholder="admin"]', 'admin'); pg.fill('input[type=password]', PASS)
-    pg.click('button[type=submit]'); pg.wait_for_selector('.apptabs'); pg.click('[data-tab=products]'); pg.wait_for_selector('.prow')
+    pg.click('button[type=submit]'); pg.wait_for_selector('.dock'); pg.click('[data-tab=products]'); pg.wait_for_selector('.prow')
     pg.click('.phead .btn.primary'); pg.wait_for_selector('.seo-score')
     pg.fill('[aria-label="نام محصول"]', 'کیف چرمی دستی')
     check('raw-photo buttons present (main + gallery)', pg.locator('button:has-text("آماده‌سازی عکس خام")').count() == 1 and pg.locator('button:has-text("افزودن عکس خام")').count() == 1)
@@ -127,7 +127,7 @@ with sync_playwright() as p:
 
     # ---------- ۵) خطای موتور هوشمند (صفحه‌ی تازه تا ماژول در حافظه نباشد) ----------
     pg.click('#pbar .btn.primary'); expect(pg.locator('#toast')).to_contain_text('ذخیره شد', timeout=8000)
-    pg.reload(); pg.wait_for_selector('.apptabs'); ai_mode['fail'] = True
+    pg.reload(); pg.wait_for_selector('.dock'); ai_mode['fail'] = True
     pg.click('[data-tab=products]'); pg.wait_for_selector('.prow'); pg.click('.phead .btn.primary'); pg.wait_for_selector('.seo-score')
     pg.set_input_files('.imgf input[accept="image/*"]', '/tmp/raw.jpg'); pg.wait_for_selector('.studio')
     pg.click('[role=radiogroup][aria-label="روش حذف پس‌زمینه"] button:has-text("هوشمند")'); pg.click('button:has-text("اجرای حذف هوشمند")')

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { derive, hex6 } from '../app/js/color.js';
 import { productsApi } from './mock-products.mjs';
 import { ordersApi } from './mock-orders.mjs';
+import { statsApi } from './mock-stats.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'theme/bazar/inc/schema.json'), 'utf8'));
@@ -24,6 +25,7 @@ let saved = { ...defaults(), site_title: 'Sungold store', phone: '09121234567' }
 const previews = new Map();
 const prodApi = productsApi({ media, port: +process.env.PORT || 8787 });
 const ordApi = ordersApi();
+const statsFn = statsApi();
 
 /* ---------- هم‌ارز bazar_clean ---------- */
 const trim = (s, n) => String(s ?? '').slice(0, n);
@@ -142,7 +144,7 @@ const server = http.createServer(async (req, res) => {
       const id = nextId++; media.set(id, { type: req.headers['content-type'] || 'application/octet-stream', buf: body });
       return json(res, 201, { id, source_url: `/media/${id}`, media_details: { sizes: { medium: { source_url: `/media/${id}` } } } });
     }
-    const pr = prodApi(route, req.method, data(), url.searchParams) || ordApi(route, req.method, data(), url.searchParams);
+    const pr = prodApi(route, req.method, data(), url.searchParams) || ordApi(route, req.method, data(), url.searchParams) || statsFn(route, req.method, data(), url.searchParams);
     if (pr) return json(res, pr.code, pr.obj);
     if (route === '/__mock/new-order' && req.method === 'POST') return json(res, 200, { id: ordApi.addNew() });
     if (route === '/__mock/new-request' && req.method === 'POST') { const d = data() || {}; return json(res, 200, { id: ordApi.addRequest({ short: !!d.short, name: d.name }) }); }

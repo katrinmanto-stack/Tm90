@@ -32,7 +32,7 @@ with sync_playwright() as p:
 
     pg.goto(BASE + '/app/'); pg.wait_for_selector('.connect')
     pg.fill('input[placeholder="https://sungold.ir"]', BASE); pg.fill('input[placeholder="admin"]', 'admin'); pg.fill('input[type=password]', PASS)
-    pg.click('button[type=submit]'); pg.wait_for_selector('.apptabs')
+    pg.click('button[type=submit]'); pg.wait_for_selector('.dock')
     pg.wait_for_selector('[data-tab=orders] .tbadge')
     check('baseline badge ۱ (only the processing order)', pg.inner_text('[data-tab=orders] .tbadge').strip() == '۱')
 

@@ -11,7 +11,8 @@ export function productsApi({ media, port }) {
   [[1, '#E9C46A'], [2, '#8AB4F8'], [3, '#F4A261'], [4, '#B5E48C']].forEach(([id, c]) => media.set(id, { type: 'image/svg+xml', buf: svg(c) }));
   const alts = new Map([[1, 'مانتو کتان سبک رنگ خردلی']]);
   const cats = [{ id: 11, name: 'لباس زنانه', parent: 0 }, { id: 12, name: 'مانتو', parent: 11 }, { id: 13, name: 'اکسسوری', parent: 0 }, { id: 14, name: 'گجت', parent: 0 }];
-  const long = 'این مانتو از کتان سبک و خنک تهیه شده و برای روزهای گرم تابستان مناسب است. '.repeat(8);
+  // توضیح «کامل» مطابق قوانین فعلی تحلیلگر سئو: ≥۶۰۰ کلمه، کلمه‌ی کلیدی در زیرتیتر، تراکم ۰٫۵–۲٫۵٪، لینک داخلی و خارجی
+  const long = '<p>مانتو کتان سبک و خنک برای روزهای گرم تابستان تهیه شده است. ' + 'جنس پارچه نرم و مقاوم است و شست‌وشوی آسان دارد. '.repeat(40) + '</p><h2>ویژگی‌های مانتو کتان سبک</h2><p>' + 'دوخت تمیز و الگوی راحت باعث می‌شود در رفت‌وآمد روزانه حس خوبی داشته باشید. '.repeat(30) + 'برای انتخاب‌های بیشتر <a href="/product-category/manto">دسته‌ی مانتو</a> را ببینید و درباره‌ی نگهداری کتان <a href="https://example.org/linen-care">این راهنما</a> را بخوانید. مانتو کتان را با آب سرد بشویید. مانتو کتان را در سایه خشک کنید. مانتو کتان را با دمای کم اتو کنید. مانتو کتان سبک را آویزان نگه دارید. مانتو کتان سبک چروک کمی می‌گیرد.</p>';
   let nextId = 301;
   const mk = (o) => ({ type: 'simple', status: 'publish', sku: '', regular_price: '', sale_price: '', manage_stock: false, stock_quantity: null, stock_status: 'instock', image: 0, gallery: [], categories: [], description: '', short_description: '', slug: '', seo: { title: '', desc: '', kw: '', noindex: false }, ...o });
   const db = [

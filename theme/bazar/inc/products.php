@@ -159,7 +159,7 @@ function bazar_prod_present($p, $full = false) {
     $out['gallery']           = array_map('bazar_prod_img', $p->get_gallery_image_ids());
     $out['seo_driver']        = $driver;
   }
-  return $out;
+  return function_exists('bazar_var_extend') ? bazar_var_extend($out, $p, $full) : $out;
 }
 
 function bazar_prod_body($req) {
@@ -205,6 +205,11 @@ function bazar_prod_apply($p, $in) {
       if ($sale !== '' && ($reg === '' || (float) $sale >= (float) $reg)) {
         return new WP_Error('bazar_bad_request', 'قیمت با تخفیف باید کمتر از قیمت اصلی باشد.', array('status' => 400));
       }
+    }
+
+    if ($p->is_type('variable') && isset($in['attributes']) && function_exists('bazar_var_apply_attributes')) {
+      $ra = bazar_var_apply_attributes($p, $in['attributes']);
+      if (is_wp_error($ra)) return $ra;
     }
 
     if (array_key_exists('manage_stock', $in)) $p->set_manage_stock(!empty($in['manage_stock']));
@@ -273,6 +278,10 @@ function bazar_prod_write($p, $in) {
     return new WP_Error('bazar_save_failed', $e->getMessage(), array('status' => 400));
   }
   $id = (int) $p->get_id();
+  if ($p->is_type('variable') && function_exists('bazar_var_apply_variations')) {
+    $rv = bazar_var_apply_variations($p, $in);
+    if (is_wp_error($rv)) return $rv;
+  }
   bazar_prod_save_seo($id, $in);
   bazar_prod_save_alts($in);
   // افزونه‌های سئو بعد از ذخیره‌ی نوشته، ایندکس خودشان را به‌روز می‌کنند.
@@ -332,7 +341,7 @@ function bazar_prod_rest_create($req) {
   $in = bazar_prod_body($req);
   $n  = isset($in['name']) ? trim(sanitize_text_field((string) $in['name'])) : '';
   if ($n === '') return new WP_Error('bazar_bad_request', 'نام محصول الزامی است.', array('status' => 400));
-  $p = new WC_Product_Simple();
+  $p = (isset($in['type']) && $in['type'] === 'variable') ? new WC_Product_Variable() : new WC_Product_Simple();
   $p->set_status('draft');
   return bazar_prod_write($p, $in);
 }
@@ -340,7 +349,12 @@ function bazar_prod_rest_create($req) {
 function bazar_prod_rest_update($req) {
   $p = wc_get_product((int) $req['id']);
   if (!$p) return new WP_Error('bazar_not_found', 'محصول پیدا نشد.', array('status' => 404));
-  return bazar_prod_write($p, bazar_prod_body($req));
+  $in = bazar_prod_body($req);
+  if (isset($in['type']) && $in['type'] === 'variable' && $p->is_type('simple') && function_exists('bazar_var_convert')) {
+    $p = bazar_var_convert($p);
+    if (is_wp_error($p)) return $p;
+  }
+  return bazar_prod_write($p, $in);
 }
 
 function bazar_prod_rest_delete($req) {

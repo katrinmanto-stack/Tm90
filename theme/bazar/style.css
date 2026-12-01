@@ -1,7 +1,7 @@
 /*
 Theme Name: بازار (Bazar)
 Description: قالب فروشگاهی مدرن و راست‌چین با ترکیب رنگ سرمه‌ای شب و طلایی خورشیدی؛ سازگار با ووکامرس و اپ بازار.
-Version: 4.8.0
+Version: 4.22.0
 Author: Bazar
 License: GPL-2.0-or-later
 Requires at least: 6.0
@@ -334,7 +334,7 @@ ul.cart_list a.remove{position:absolute;inset-inline-end:0;top:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 /* ============ 12. Utilities ============ */
-.admin-bar .hd{top:32px}@media(max-width:782px){.admin-bar .hd{top:46px}}
+.admin-bar .hd{top:32px}@media(max-width:782px){.admin-bar .hd{top:46px}}@media(max-width:600px){.admin-bar .hd{top:0}}
 .in-app .topbar,.in-app .ft{display:none}
 
 /* ============ امکانات اضافه (۴.۴) ============ */
@@ -484,3 +484,244 @@ ul.products li.product .added_to_cart{margin:2px 0 6px}
  .ft{border-radius:32px 32px 0 0}
 }
 @media(prefers-reduced-motion:reduce){.bz-fx .rv,.bz-fx .arches i,.bz-fx .hero-fb-t>*{animation:none!important;opacity:1!important;transform:none!important;transition:none!important}.btn:hover,.tile:hover,.cat:hover,ul.products li.product:hover{transform:none}}
+
+/* ===== 4.9: اصلاح‌های موبایل ===== */
+/* لوگو (به‌ویژه نام لاتین بلند) زیر دکمه‌ی منو بریده نشود */
+@media(max-width:860px){
+ .hd .logo{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:clamp(13px,4.1vw,22px);line-height:1.5}
+ .hd .logo::after{display:none}
+ .hd .logo img{max-height:36px;max-width:100%}
+}
+@media(max-width:400px){.hd-act{gap:4px}.hd-act .ico{width:38px;height:38px}.hd-main{gap:10px 8px}}
+/* گالری محصول: هرچه داخل گالری است (بندانگشتی‌ها، افزونه‌های گالری) داخل جعبه‌ی خودش می‌ماند و روی عنوان و قیمت نمی‌افتد */
+.woocommerce div.product div.images{display:flow-root}
+.woocommerce div.product div.summary{position:relative;z-index:2;min-width:0}
+@media(max-width:980px){
+ .woocommerce div.product div.images{position:relative;top:auto;overflow:hidden}
+ .woocommerce div.product div.images .flex-control-thumbs{position:static!important;display:flex;gap:8px;overflow-x:auto;float:none!important;clear:both;width:100%!important;margin:12px 0 0;padding:0 0 4px;-webkit-overflow-scrolling:touch}
+ .woocommerce div.product div.images .flex-control-thumbs li{flex:0 0 64px;width:64px!important;height:64px;margin:0!important;float:none!important}
+ .woocommerce div.product div.images .flex-control-thumbs li img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-s)}
+}
+
+/* ===== 4.10: پرداخت مرحله‌ای (assets/checkout-steps.js) ===== */
+.bz-wiz{display:block!important;max-width:720px;margin-inline:auto}
+.bz-wiz .woocommerce-billing-fields>h3{display:none}
+.bz-wiz[data-bz-now="1"] [data-bz-step]:not([data-bz-step="1"]),
+.bz-wiz[data-bz-now="2"] [data-bz-step]:not([data-bz-step="2"]),
+.bz-wiz[data-bz-now="3"] [data-bz-step]:not([data-bz-step="3"]),
+.bz-wiz[data-bz-now="3"] #customer_details{display:none!important}
+.bz-steps{list-style:none;display:flex;gap:8px;margin:0 0 18px;padding:0;scroll-margin-top:150px}
+.bz-steps li{flex:1;min-width:0}
+.bz-steps button{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;color:var(--mut);cursor:default}
+.bz-steps b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:2px solid var(--line);font:800 14px/1 var(--f-body);color:var(--mut)}
+.bz-steps span{font-size:12.5px;font-weight:700}
+.bz-steps .is-now b{background:var(--brand);border-color:var(--brand);color:#fff}
+.bz-steps .is-now button{color:var(--ink)}
+.bz-steps .is-done b{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.bz-steps .is-done button{cursor:pointer;color:var(--ink)}
+.bz-title{margin:0 0 14px;font-size:20px;outline:0}
+.bz-nav{display:flex;gap:10px;margin:18px 0 8px}
+.bz-nav button{min-height:52px;border-radius:var(--r-s);font:800 16px var(--f-body);cursor:pointer;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);flex:1}
+.bz-nav .bz-next{flex:2;background:var(--brand);border-color:var(--brand);color:#fff}
+.bz-wiz[data-bz-now="1"] .bz-prev,.bz-wiz[data-bz-now="3"] .bz-next{display:none}
+.bz-wiz[data-bz-now="1"] .bz-nav .bz-next{flex:1}
+.bz-wiz[data-bz-now="3"] .bz-nav{margin-top:6px}
+.bz-sum{display:none;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-m);padding:4px 16px;margin:0 0 6px}
+.bz-wiz[data-bz-now="3"] .bz-sum{display:block}
+.bz-sum-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0}
+.bz-sum-row+.bz-sum-row{border-top:1px dashed var(--line)}
+.bz-sum-row small{display:block;color:var(--mut);font-size:12px;margin-bottom:2px}
+.bz-sum-row span{font-weight:700;line-height:1.7;overflow-wrap:anywhere}
+.bz-edit{flex:none;background:var(--brand-l);color:var(--brand);border:0;border-radius:999px;padding:6px 14px;font:700 13px var(--f-body);cursor:pointer}
+.bz-err{display:block;margin-top:6px;color:var(--sale);font-size:13px;font-weight:700}
+.bz-bad input,.bz-bad select,.bz-bad textarea{border-color:var(--sale)!important}
+
+/* ===== 4.13: کارت محصول مدرن (کلاس bz-card-modern روی body؛ تنظیم «کارت محصول مدرن») ===== */
+.bz-card-modern ul.products.products{gap:clamp(12px,1.8vw,24px)}
+.bz-card-modern ul.products.products li.product.product{padding:8px;border:1px solid var(--line);border-radius:22px;background:var(--paper);box-shadow:none;overflow:hidden;transition:transform .35s var(--ease),box-shadow .35s,border-color .3s}
+@media(hover:hover){.bz-card-modern ul.products li.product:hover{transform:translateY(-4px);box-shadow:var(--sh-m);border-color:transparent}}
+/* تصویر: مربع؛ خودِ عکس کاشی است (بدون کادر داخل کادر برای عکس‌های با زمینه‌ی خاکستری یا رنگی) */
+.bz-card-modern ul.products li.product a.woocommerce-LoopProduct-link{position:relative}
+.bz-card-modern ul.products li.product img{aspect-ratio:1;object-fit:cover;padding:0;background:var(--soft);border-radius:16px;margin:0 0 10px;mix-blend-mode:normal}
+.bz-card-modern ul.products li.product:hover img{filter:none}
+.bz-card-modern ul.products li.product.outofstock img{opacity:.45;filter:grayscale(.7)}
+/* نشان‌ها */
+.bz-card-modern ul.products li.product span.onsale{left:auto!important;right:auto!important;inset-inline-end:auto!important;width:auto!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;transform:none!important;top:14px!important;inset-inline-start:14px!important;padding:5px 10px;border-radius:10px;font-size:12px;line-height:1.3;box-shadow:none;z-index:3}
+.pcard-flag{position:absolute;left:auto;right:auto;inset-inline-end:auto;inset-inline-start:14px;top:14px;width:auto;z-index:3;padding:5px 10px;border-radius:10px;font-size:11.5px;font-weight:800;line-height:1.3;pointer-events:none}
+.pcard-flag.is-low{background:var(--accent);color:var(--on-accent)}
+.pcard-flag.is-out{background:rgba(var(--ink-rgb),.78);color:#fff}
+.bz-card-modern ul.products li.product span.onsale ~ .pcard-flag{top:44px}
+.bz-card-modern ul.products li.product .pcard-heart{top:14px;inset-inline-end:14px;width:36px;height:36px;z-index:3}
+/* متن */
+.pcard-cat{display:block;padding:0 6px;margin:0 0 2px;font-size:11.5px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bz-card-modern ul.products li.product .woocommerce-loop-product__title{padding:0 6px;font-size:14px;margin-bottom:4px}
+.bz-card-modern ul.products li.product .star-rating{margin:0 6px 4px;color:var(--accent)}
+.bz-card-modern ul.products li.product .price{margin:auto 0 0;min-height:44px;align-items:center;padding:0 6px;padding-inline-end:54px;font-size:15.5px}
+.bz-card-modern ul.products li.product .price del{font-size:12.5px;font-weight:600;opacity:.65}
+.bz-card-modern ul.products li.product .price ins{text-decoration:none;color:var(--sale)}
+/* دکمه‌ی سبد: گوشه‌ی پایین کارت، هم‌ردیف قیمت. آیکن سفید ثابت (نه mask/currentColor) تا هیچ استایل دیگری نتواند آن را نامرئی کند */
+.bz-card-modern ul.products li.product .button{top:auto;bottom:8px;inset-inline-end:8px;width:44px;height:44px;background:var(--brand)!important;color:#fff!important;box-shadow:0 6px 14px rgba(var(--ink-rgb),.2);-webkit-backdrop-filter:none;backdrop-filter:none;z-index:3}
+.bz-card-modern ul.products li.product .button:hover{background:var(--brand)!important;color:#fff!important;filter:brightness(1.18);transform:scale(1.06)}
+.bz-card-modern ul.products li.product .button::before{width:22px;height:22px;-webkit-mask:none!important;mask:none!important;background:center/contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 8h12l1 13H5zM9 8V6a3 3 0 0 1 6 0v2M12 12v5M9.5 14.5h5'/></svg>")!important}
+.bz-card-modern ul.products li.product .button:not(.ajax_add_to_cart)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6l-6 6 6 6'/></svg>")!important}
+.bz-card-modern ul.products li.product .button.loading::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'><path d='M12 3a9 9 0 1 0 9 9'/></svg>")!important}
+.bz-card-modern ul.products li.product .button.added::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>")!important}
+.bz-card-modern ul.products li.product.outofstock .button{display:none}
+.bz-card-modern ul.products li.product .added_to_cart{margin:0;padding:4px 6px;padding-inline-end:54px;text-align:start;font-size:12.5px}
+@media(max-width:640px){
+ .bz-card-modern ul.products.products li.product.product{padding:6px;border-radius:18px}
+ .bz-card-modern ul.products li.product .woocommerce-loop-product__title{font-size:13px;min-height:3.4em}
+ .bz-card-modern ul.products li.product .price{font-size:14px;min-height:40px;padding-inline-end:46px}
+ .bz-card-modern ul.products li.product .button{width:40px;height:40px;bottom:6px;inset-inline-end:6px}
+ .bz-card-modern ul.products li.product span.onsale{top:10px!important;inset-inline-start:10px!important;padding:4px 8px;font-size:11px}
+ .pcard-flag{top:10px;inset-inline-start:10px;padding:4px 8px;font-size:11px}
+ .bz-card-modern ul.products li.product span.onsale ~ .pcard-flag{top:36px}
+ .bz-card-modern ul.products li.product .pcard-heart{top:10px;inset-inline-end:10px;width:32px;height:32px}
+}
+@media(max-width:420px){ /* «تومان» زیر عدد (هر ترتیبی که ووکامرس چاپ کند) تا قیمت‌های بلند کنار دکمه‌ی سبد جا شوند */
+ .bz-card-modern ul.products li.product .price .woocommerce-Price-amount bdi{display:inline-flex;flex-direction:column;align-items:flex-start}
+ .bz-card-modern ul.products li.product .price .woocommerce-Price-currencySymbol{order:2;margin-top:-3px;padding-inline-start:.25em;font-size:10.5px;font-weight:600;color:var(--mut);line-height:1.3}
+ .bz-card-modern ul.products li.product .price ins .woocommerce-Price-currencySymbol{color:var(--sale)}
+}
+@media(max-width:340px){ /* گوشی‌های خیلی باریک: قیمت یک ردیف کامل، دکمه‌ی سبد زیر آن */
+ .bz-card-modern ul.products.products li.product.product{padding-bottom:50px}
+ .bz-card-modern ul.products li.product .price{min-height:0;padding-inline-end:6px;font-size:13.5px}
+ .bz-card-modern ul.products li.product .added_to_cart{padding-inline-end:6px}
+ .bz-card-modern ul.products li.product .price .woocommerce-Price-amount bdi{display:inline}
+ .bz-card-modern ul.products li.product .price .woocommerce-Price-currencySymbol{margin:0;padding:0;font-size:.8em}
+}
+@media(prefers-reduced-motion:reduce){.bz-card-modern ul.products li.product:hover{transform:none}}
+
+/* دکمه‌ی شناور (واتس‌اپ/تلفن) روی موبایل: هنگام اسکرول پایین‌رفتن کنار می‌رود تا روی کارت‌ها و دکمه‌هایشان نماند */
+@media(max-width:860px){.fab{transition:transform .25s,opacity .25s}.fab.fab-away{transform:translateY(22px);opacity:0;pointer-events:none}.fab-b{width:46px;height:46px}.fab-b .ic{width:23px;height:23px}}
+
+/* ===== 4.15: آیکن دکمه‌ی سبد = SVG داخل دکمه (جایگزین ::before با آدرس داده) ===== */
+.bz-card-modern ul.products li.product .button:has(.bz-i)::before{display:none!important}
+.bz-card-modern ul.products li.product .button .bz-i{display:none;width:22px;height:22px;flex:none;pointer-events:none}
+.bz-card-modern ul.products li.product .button.product_type_simple.add_to_cart_button .bz-i-bag{display:block}
+.bz-card-modern ul.products li.product .button:not(.product_type_simple) .bz-i-arrow,.bz-card-modern ul.products li.product .button:not(.add_to_cart_button) .bz-i-arrow{display:block}
+.bz-card-modern ul.products li.product .button.loading .bz-i{display:none!important}
+.bz-card-modern ul.products li.product .button.loading .bz-i-spin{display:block!important;animation:bz-spin .8s linear infinite}
+.bz-card-modern ul.products li.product .button.added .bz-i{display:none!important}
+.bz-card-modern ul.products li.product .button.added .bz-i-check{display:block!important}
+@keyframes bz-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bz-card-modern ul.products li.product .button.loading .bz-i-spin{animation:none}}
+
+/* ===== 4.16: صفحه‌ی محصول متقاعدکننده (کلاس bz-pdp؛ تنظیم «صفحه‌ی محصول متقاعدکننده») ===== */
+.bz-pdp.single-product .summary p.price{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;font-size:30px;font-weight:800;margin:0 0 8px}
+.bz-pdp.single-product .summary p.price del{order:2;font-size:16px;font-weight:600;color:var(--mut);opacity:.85}
+.bz-pdp.single-product .summary p.price ins{order:1;text-decoration:none;color:var(--sale)}
+.pdp-save{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px}
+.pdp-save[hidden]{display:none}
+.pdp-pct{background:var(--sale);color:#fff;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;line-height:1.4}
+.pdp-pct:empty,.pdp-gain:empty{display:none}
+.pdp-gain{color:var(--ok,#1f8a4c);font-weight:800;font-size:14px}
+.pdp-stock{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-weight:700;font-size:14px}
+.pdp-stock i{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.pdp-stock.is-in{color:var(--ok,#1f8a4c)}.pdp-stock.is-low{color:#b45309}.pdp-stock.is-out{color:var(--sale)}.pdp-stock.is-back{color:var(--brand-d)}
+.pdp-stock.is-low i{animation:pdp-pulse 1.6s ease-in-out infinite}
+@keyframes pdp-pulse{50%{opacity:.35;transform:scale(1.3)}}
+@media(prefers-reduced-motion:reduce){.pdp-stock.is-low i{animation:none}}
+.pdp-notify{background:var(--soft);border:1px solid var(--line);border-radius:var(--r-m);padding:14px;margin:0 0 18px}
+.pdp-notify label{display:block;font-weight:800;margin-bottom:8px}
+.pdp-notify-row{display:flex;gap:8px}
+.pdp-notify input{flex:1;min-width:0;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;background:var(--paper);color:var(--ink)}
+.pdp-notify input[aria-invalid="true"]{border-color:var(--sale)}
+.pdp-notify .btn{min-height:48px;white-space:nowrap}
+.pdp-notify-msg{margin:8px 0 0;font-size:13px;min-height:1.3em}
+.pdp-notify-msg:empty{display:none}
+.pdp-notify-msg.ok{color:var(--ok,#1f8a4c);font-weight:700}.pdp-notify-msg.err{color:var(--sale);font-weight:700}
+.pdp-notify.done .pdp-notify-row{display:none}
+.pdp-trust{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pdp-trust li{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--paper);min-width:0}
+.pdp-trust .ic{flex:none;width:26px;height:26px;color:var(--brand)}
+.pdp-trust b{display:block;font-size:13px;line-height:1.5}
+.pdp-trust small{display:block;font-size:11.5px;color:var(--mut);line-height:1.5}
+.bz-pdp.single-product .single_add_to_cart_button{min-height:56px;font-weight:800;box-shadow:0 10px 22px rgba(var(--ink-rgb),.22)}
+.bz-pdp.single-product form.cart{margin-bottom:14px}
+
+/* ===== 4.17: موزاییک بنر، نوار پایین چسبیده با دکمه‌ی سبد وسط، دکمه‌های ارتباطی و پیام‌های محصول ===== */
+.bz-mosaic{margin-block:12px}
+.bz-mosaic .bazar-banners{display:grid;grid-template-columns:1fr 1fr;gap:10px;height:auto;overflow:visible;scroll-snap-type:none}
+.bz-mosaic .bazar-banner{flex:none;border-radius:22px;overflow:hidden;box-shadow:var(--sh-s);background:var(--soft)}
+.bz-mosaic .bazar-banner[data-w=wide]{grid-column:1/-1;aspect-ratio:1600/760}
+.bz-mosaic .bazar-banner[data-w=half]{aspect-ratio:1/1}
+.bz-mosaic .bazar-banner[data-w=half]:last-child:nth-child(3n+2){grid-column:1/-1;aspect-ratio:1600/760}
+.bz-mosaic .bazar-banner img,.bz-mosaic .bazar-banner a{display:block;width:100%;height:100%;min-height:0;object-fit:cover}
+@media(min-width:861px){.bz-mosaic .bazar-banners{gap:16px}.bz-mosaic .bazar-banner{border-radius:28px}}
+
+@media(max-width:860px){
+ .tabbar.is-notch{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;inset-inline:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;filter:drop-shadow(0 -6px 16px rgba(var(--ink-rgb),.12))}
+ .tabbar.is-notch::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--paper,#fff);border-radius:22px 22px 0 0;-webkit-mask:radial-gradient(circle 40px at 50% 6px,transparent 39px,#000 40px);mask:radial-gradient(circle 40px at 50% 6px,transparent 39px,#000 40px)}
+ .tabbar.is-notch a,.tabbar.is-notch>button{border-radius:14px;min-width:0}
+ .tabbar.is-notch [aria-current=page]{background:none;color:var(--brand)}
+ .tabbar.is-notch [aria-current=page]::after{content:"";position:absolute;bottom:2px;width:18px;height:3px;border-radius:3px;background:var(--brand)}
+ .tabbar.is-notch .tb-mid{position:relative;display:block}
+ .tabbar.is-notch .tb-cart{position:absolute;inset-inline:0;margin:0 auto;top:-32px;width:64px;height:64px;padding:0;border-radius:50%;background:var(--brand);color:#fff;box-shadow:0 8px 18px rgba(var(--ink-rgb),.28)}
+ .tabbar.is-notch .tb-cart .ic{width:28px;height:28px}
+ .bz-tab-notch .satc{bottom:calc(108px + env(safe-area-inset-bottom))}
+ .bz-tab-notch .fab{bottom:calc(172px + env(safe-area-inset-bottom))}
+}
+
+.pdp-notes{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px}
+.pdp-notes li{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.7;color:var(--ink)}
+.pdp-notes .ic{flex:none;width:20px;height:20px;margin-top:3px;color:var(--ok,#1f8a4c)}
+.pdp-contact{margin:20px 0 0}
+.pdp-contact h3{font-size:14px;margin:0 0 10px}
+.pdp-contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pdp-ct{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;color:#fff!important;font-weight:800;font-size:13px;line-height:1.4;text-decoration:none;min-width:0}
+.pdp-ct .ib{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(0,0,0,.2)}
+.pdp-ct .ic{width:22px;height:22px}
+.pdp-ct .t{min-width:0;border-inline-start:2px dashed rgba(255,255,255,.5);padding-inline-start:10px}
+.pdp-ct.wa{background:#1d9a4f}.pdp-ct.tg{background:#2b8fcb}.pdp-ct.bl{background:#0d9c8a}.pdp-ct.ig{background:linear-gradient(135deg,#e8741f,#d02472 55%,#7a31ad)}
+
+.pdp-more{overflow:hidden;position:relative}
+.pdp-more:not(.is-open)::after{content:"";position:absolute;inset-inline:0;bottom:0;height:80px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--panel-bg,var(--bg)));pointer-events:none}
+.pdp-more-btn{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px auto 4px;padding:10px 26px;border:1.5px solid var(--brand);border-radius:999px;background:transparent;color:var(--brand);font:800 14px var(--f-body);cursor:pointer}
+
+/* ===== 4.20: نمادهای اعتماد پایین سایت ===== */
+.ft-trust{padding-block:18px;border-top:1px solid rgba(255,255,255,.12);text-align:center}
+.ft-trust h3{margin:0 0 12px;padding:0;font-size:14px;opacity:.85}
+.ft-trust h3::after{display:none}
+.ft-trust ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.ft-trust li{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:14px;padding:8px 10px;min-width:96px;min-height:96px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.ft-trust a{display:block;line-height:0}
+.ft-trust img{display:block;max-width:110px;max-height:110px;width:auto;height:auto;object-fit:contain;cursor:pointer}
+
+/* ===== 4.22: راهنمای متحرک بعد از ثبت درخواست خرید (رنگ‌ها از متغیرهای قالب؛ با تنظیمات ظاهری اپ هماهنگ می‌شود) ===== */
+.bz-rt-lock{overflow:hidden}
+.bz-rt[hidden]{display:none}
+.bz-rt{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(var(--ink-rgb),.55);opacity:0;transition:opacity .35s ease}
+.bz-rt.is-open{opacity:1}
+.bz-rt__card{position:relative;width:min(100%,420px);max-height:calc(100vh - 40px);overflow:auto;background:var(--paper);color:var(--ink);border-radius:var(--r-l);padding:30px 24px 24px;text-align:center;box-shadow:var(--sh);transform:translateY(26px) scale(.96);transition:transform .5s cubic-bezier(.22,.8,.3,1)}
+.bz-rt.is-open .bz-rt__card{transform:none}
+.bz-rt__card:focus{outline:0}
+.bz-rt__x{position:absolute;top:10px;inset-inline-end:10px;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.bz-rt__check{display:block;width:76px;height:76px;margin:0 auto 10px}
+.bz-rt__check circle{fill:var(--brand-l);stroke:var(--brand);stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;animation:bz-rt-draw .7s .25s ease forwards}
+.bz-rt__check path{fill:none;stroke:var(--brand);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:bz-rt-draw .45s .85s ease forwards}
+@keyframes bz-rt-draw{to{stroke-dashoffset:0}}
+.bz-rt__t{margin:0 0 4px;font-size:1.25rem;line-height:1.6}
+.bz-rt__no{margin:0;color:var(--mut);font-size:.9rem}
+.bz-rt__steps{list-style:none;margin:20px 0 22px;padding:0;text-align:start}
+.bz-rt__steps li{position:relative;padding:2px 0 20px;padding-inline-start:44px;color:var(--mut);line-height:1.8;opacity:0;transform:translateY(8px);animation:bz-rt-in .5s ease forwards}
+.bz-rt__steps li:nth-child(1){animation-delay:1.0s}.bz-rt__steps li:nth-child(2){animation-delay:1.35s}.bz-rt__steps li:nth-child(3){animation-delay:1.7s}
+.bz-rt__steps li::before{content:"";position:absolute;top:4px;inset-inline-start:0;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line);background:var(--paper)}
+.bz-rt__steps li::after{content:"";position:absolute;top:34px;bottom:2px;inset-inline-start:13px;width:2px;background:var(--line)}
+.bz-rt__steps li:last-child{padding-bottom:0}.bz-rt__steps li:last-child::after{display:none}
+.bz-rt__steps .is-done{color:var(--ink)}
+.bz-rt__steps .is-done::before{content:"\2713";display:grid;place-items:center;border-color:var(--brand);background:var(--brand);color:#fff;font-size:15px;font-weight:700}
+.bz-rt__steps .is-done::after{background:var(--brand)}
+.bz-rt__steps .is-now{color:var(--ink);font-weight:700}
+.bz-rt__steps .is-now::before{border-color:var(--accent);background:var(--accent);animation:bz-rt-pulse 1.8s 2.1s ease-out infinite}
+@keyframes bz-rt-in{to{opacity:1;transform:none}}
+@keyframes bz-rt-pulse{0%{box-shadow:0 0 0 0 rgba(var(--ink-rgb),.28)}70%,100%{box-shadow:0 0 0 12px rgba(var(--ink-rgb),0)}}
+.bz-rt__ok{width:100%;min-height:48px;border:0;border-radius:var(--r-m);background:var(--brand);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.bz-rt__ok:hover{background:var(--brand-d)}
+.bz-rt__ok:focus-visible,.bz-rt__x:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  .bz-rt,.bz-rt__card{transition:none}
+  .bz-rt__check circle,.bz-rt__check path{animation:none;stroke-dashoffset:0}
+  .bz-rt__steps li{animation:none;opacity:1;transform:none}
+  .bz-rt__steps .is-now::before{animation:none}
+}

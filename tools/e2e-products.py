@@ -25,8 +25,8 @@ with sync_playwright() as p:
 
     pg.goto(BASE + '/app/'); pg.wait_for_selector('.connect')
     pg.fill('input[placeholder="https://sungold.ir"]', BASE); pg.fill('input[placeholder="admin"]', 'admin'); pg.fill('input[type=password]', PASS)
-    pg.click('button[type=submit]'); pg.wait_for_selector('.apptabs')
-    check('tabs present after connect (look, banners, products, orders)', pg.locator('[data-tab]').count() == 4)
+    pg.click('button[type=submit]'); pg.wait_for_selector('.dock')
+    check('dock present after connect (home, orders, products + more)', pg.locator('.dock [data-tab]').count() == 3 and pg.locator('[data-more]').count() == 1)
 
     # ---------- فهرست ----------
     pg.click('[data-tab=products]'); pg.wait_for_selector('.prow')
@@ -104,7 +104,7 @@ with sync_playwright() as p:
     check('deleted product gone from list + server', 'کیف چرمی' not in pg.inner_text('#plist') and all(x['name'] != 'کیف چرمی دستی' for x in api('/bazar/v1/products')['items']))
 
     # ---------- برگشت به تب ظاهر ----------
-    pg.click('[data-tab=look]'); pg.wait_for_selector('#groups .chip')
+    pg.click('[data-more]'); pg.click('.menu [data-tab=look]'); pg.wait_for_selector('#groups .chip')
     check('look tab restores groups + bar', pg.locator('#groups').is_visible() and pg.locator('#bar').is_visible())
     pg.click('[data-tab=products]'); pg.wait_for_selector('.prow')
     check('products tab state kept', pg.locator('.prow').count() >= 4)
@@ -159,7 +159,7 @@ with sync_playwright() as p:
     check('bulk: slugs untouched', all(slugs_before.get(x['id'], x['slug']) == x['slug'] for x in allp))
 
     # ---------- تب بنرها (میان‌بر به ویرایشگر بنر در تب ظاهر) ----------
-    pg.click('[data-tab=banners]'); pg.wait_for_selector('.field[data-key=banners]')
+    pg.click('[data-more]'); pg.click('.menu [data-tab=banners]'); pg.wait_for_selector('.field[data-key=banners]')
     check('banners tab shows banner editor and settings bar', pg.locator('.field[data-key=banners]').is_visible() and pg.locator('#bar').is_visible())
     pg.locator('.field[data-key=banners] .btn.sm').click(); pg.wait_for_selector('.bnr')
     pg.set_input_files('.bnr input[type=file]', '/tmp/banner.png'); pg.wait_for_selector('.bnr .thumb img')
@@ -168,14 +168,14 @@ with sync_playwright() as p:
     sv = api('/bazar/v1/settings')['values']['banners']
     check('banner uploaded, link + alt saved', len(sv) == 1 and sv[0]['link'] == '/shop/' and sv[0]['alt'] == 'بنر تخفیف پاییزه' and sv[0]['img']['id'] > 0, str(sv))
     pg.click('#groups .chip:has-text("فروشگاه")')
-    check('choosing a settings group leaves the banners shortcut', pg.get_attribute('[data-tab=look]', 'aria-selected') == 'true')
+    check('choosing a settings group leaves the banners shortcut', pg.inner_text('#sub').strip() == 'ظاهر فروشگاه')
 
     # ---------- دسکتاپ ----------
     d = b.new_context(viewport={'width': 1440, 'height': 900}).new_page()
     d.on('pageerror', lambda e: errs.append(str(e))); d.on('dialog', lambda x: x.accept())
     d.goto(BASE + '/app/'); d.wait_for_selector('.connect')
     d.fill('input[placeholder="https://sungold.ir"]', BASE); d.fill('input[placeholder="admin"]', 'admin'); d.fill('input[type=password]', PASS)
-    d.click('button[type=submit]'); d.wait_for_selector('.apptabs'); d.click('[data-tab=products]'); d.wait_for_selector('.prow')
+    d.click('button[type=submit]'); d.wait_for_selector('.dock'); d.click('[data-tab=products]'); d.wait_for_selector('.prow')
     check('desktop: preview pane hidden in products mode', d.locator('.pane').is_hidden())
     d.fill('input[type=search]', 'کتان سبک تابستانی'); expect(d.locator('.prow')).to_have_count(1)
     d.locator('.prow:has-text("مانتو")').click(); d.wait_for_selector('.seo-score')

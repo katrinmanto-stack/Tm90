@@ -27,6 +27,9 @@ function bazar_tile($t, $cls = '') {
 ?>
 <main>
 <h1 class="sr-only"><?php bloginfo('name'); ?> | <?php bloginfo('description'); ?></h1>
+<?php if ($banners && function_exists('bazar_banners_is_mosaic') && bazar_banners_is_mosaic()) : ?>
+<section class="wrap bz-mosaic" aria-label="بنرها"><?php echo $banners; ?></section>
+<?php else : ?>
 <section class="wrap hero<?php echo $cats ? '' : ' hero-solo'; ?><?php echo $is_gold ? ' hero-gold' : ''; ?>" aria-label="معرفی">
   <div class="hero-main<?php echo $is_gold ? ' is-gold' : ''; ?>">
     <?php if ($banners) : echo $banners; ?>
@@ -50,6 +53,7 @@ function bazar_tile($t, $cls = '') {
     <?php bazar_tile($cats[0], 't-accent'); if (isset($cats[1])) bazar_tile($cats[1], 't-soft'); ?>
   </div><?php endif; ?>
 </section>
+<?php endif; ?>
 
 <?php foreach ($order as $sec) : ?>
 

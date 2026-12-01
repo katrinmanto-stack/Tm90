@@ -24,6 +24,9 @@ const P = {
   chat: 'M4 5h16v11H9l-5 4z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', truck: 'M1 6h13v10H1zM14 9h5l3 3v4h-8M6 19a2 2 0 1 0 .01 0M18 19a2 2 0 1 0 .01 0',
   send: 'M4 12l16-8-6 16-3-6z', pin: 'M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   card: 'M3 6h18v12H3zM3 10h18M7 15h4', note: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
+  dashboard: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', more: 'M3.7 12a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0M10.7 12a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0M17.7 12a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0',
+  trend: 'M3 17l6-6 4 4 8-8M15 7h6v6', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  file: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6', tag: 'M3 12V3h9l9 9-9 9zM7.5 7.5h.01',
   download: 'M12 3v12M7 10l5 5 5-5M4 20h16', alert: 'M12 3l10 18H2zM12 10v4M12 17.5h.01',
 };
 export function icon(name, size = 22) {

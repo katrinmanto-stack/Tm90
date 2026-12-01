@@ -3,11 +3,13 @@ import { h, debounce } from './dom.js';
 import { icon } from './icons.js';
 import { analyze, autoSeo, gradeLabel, len, clip, stripHtml } from './seo.js';
 import { variationsCard, varFromServer, variablePayload, checkVariable, newAttr } from './variations.js';
+import { mountPdfImporter } from './import-pdf.js';
 
 const P = { meta: null, items: [], total: 0, page: 0, pages: 0, q: '', status: '', loading: false, error: '', token: 0 };
 let host = null, C = null, E = null, listBox = null, bar = null, seoRefs = null, bulkBtn = null;
 const clone = (x) => JSON.parse(JSON.stringify(x));
-const fmt = (v) => { const n = Math.round(+v || 0); return n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '—'; };
+const nfa = new Intl.NumberFormat('fa-IR');
+const fmt = (v) => { const n = Math.round(+v || 0); return n ? nfa.format(n) : '—'; };
 const seoWritable = () => !!(P.meta && P.meta.seo && P.meta.seo.writable);
 
 const AUTO_KEY = 'bazar_auto_seo';
@@ -31,6 +33,12 @@ function fillSeo(v, overwrite = false) {
 
 export const isDirty = () => !!E && JSON.stringify(E.v) !== E.base;
 
+export function startNewProduct() {
+  if (!host || !C) return;
+  if (isDirty() && !confirm('تغییرات ذخیره‌نشده‌ی محصول فعلی از بین می‌رود. ادامه می‌دهید؟')) return;
+  openEdit(null);
+}
+export function startPdfImport() { if (host && C) mountPdfImporter(host, C, renderList); }
 export function mountProducts(el, ctx) {
   host = el; C = ctx;
   if (!ctx.woocommerce) { host.replaceChildren(h('div', { class: 'msg warn' }, 'ووکامرس روی این سایت فعال نیست؛ مدیریت محصول در دسترس نیست.')); return; }
@@ -72,6 +80,7 @@ function renderList() {
     h('section', { class: 'card phead' }, search,
       h('div', { class: 'prow-chips' }, chip('', 'همه'), chip('publish', 'منتشرشده'), chip('draft', 'پیش‌نویس')),
       h('button', { type: 'button', class: 'btn primary', onclick: () => openEdit(null) }, icon('plus', 18), 'محصول جدید'),
+      h('button', { type: 'button', class: 'btn ghost', onclick: () => mountPdfImporter(host, C, renderList) }, 'ورود گروهی از PDF'),
       seoWritable() ? (bulkBtn = h('button', { type: 'button', class: 'btn ghost', onclick: bulkSeo }, icon('wand', 18), 'تکمیل خودکار سئوی محصولات ناقص')) : null),
     listBox);
   drawList();

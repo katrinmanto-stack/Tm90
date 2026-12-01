@@ -26,7 +26,7 @@
     if (go) { var g = d.getElementById(go.getAttribute('data-tab-go')); if (g) selectTab(g); return; }
     var ar = e.target.closest('[data-slide]');
     if (ar) {
-      var s = d.querySelector('.bazar-banners'); if (!s) return;
+      var s = d.querySelector('.bazar-banners'); if (!s || s.classList.contains('is-mosaic')) return;
       var rtl = getComputedStyle(s).direction === 'rtl' ? -1 : 1;
       s.scrollBy({ left: (+ar.getAttribute('data-slide')) * s.clientWidth * rtl, behavior: 'smooth' });
     }
@@ -60,7 +60,7 @@
 
   // نقطه‌های اسلایدر بنر (در راست‌چین هم درست کار می‌کند)
   var sl = d.querySelector('.bazar-banners');
-  if (sl && sl.children.length > 1) {
+  if (sl && sl.children.length > 1 && !sl.classList.contains('is-mosaic')) {
     var dots = d.createElement('div'), raf;
     dots.className = 'hero-dots'; dots.setAttribute('aria-hidden', 'true');
     [].forEach.call(sl.children, function (_, i) { var s = d.createElement('span'); if (!i) s.className = 'on'; dots.appendChild(s); });
@@ -93,4 +93,15 @@
     blocks.forEach(function (el) { el.classList.add('rv'); io.observe(el); });
     setTimeout(function () { blocks.forEach(function (el) { el.classList.add('in'); }); }, 6000);
   }
+})();
+
+/* دکمه‌ی شناور موبایل: با اسکرول به پایین کنار می‌رود، با اسکرول به بالا یا ایستادن (۱٫۴ ثانیه) برمی‌گردد */
+(function () {
+  var f = document.querySelector('.fab'); if (!f) return;
+  var last = window.pageYOffset, t = 0;
+  window.addEventListener('scroll', function () {
+    var y = window.pageYOffset; if (Math.abs(y - last) < 6) return;
+    f.classList.toggle('fab-away', y > last && y > 120); last = y;
+    clearTimeout(t); t = setTimeout(function () { f.classList.remove('fab-away'); }, 1400);
+  }, { passive: true });
 })();

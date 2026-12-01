@@ -44,6 +44,8 @@ async function copyText(text, what) {
 }
 
 /** بعد از رسیدن سفارش تازه: فهرست را (اگر باز است و جزئیات باز نیست) تازه کن. */
+export function presetOrders({ status = '' } = {}) { D = null; O.status = status; O.items = []; O.total = 0; O.page = 0; O.pages = 0; O.at = 0; }
+export function openOrder(id) { if (host && host.isConnected) openDetail(id); }
 export function reloadOrders() { O.at = 0; if (host && host.isConnected && !D) { loadStats(); loadList(true); } }
 
 export const isOrderDirty = () => !!D && (D.pending !== D.o.status || D.track !== (D.o.tracking || '') || D.noteText.trim() !== '');
@@ -136,7 +138,7 @@ function drawStats() {
   if (!s) { statsBox.replaceChildren(); return; }
   const box = (label, v) => h('div', { class: 'ostat' }, h('small', {}, label), h('b', {}, nf.format(v.count) + ' سفارش'), h('span', {}, money(v.revenue) + ' ' + (s.currency || cur())));
   statsBox.replaceChildren(box('امروز', s.today), box('۷ روز اخیر', s.week), box('۳۰ روز اخیر', s.month),
-    s.truncated ? h('p', { class: 'help' }, 'آمار ۳۰ روز بر پایه‌ی ۱۵۰۰ سفارش آخر است.') : null);
+    s.truncated ? h('p', { class: 'help' }, 'آمار ۳۰ روز بر پایه‌ی ۱۵۰۰ سفارش آخر است.') : '');
 }
 
 function drawChips() {

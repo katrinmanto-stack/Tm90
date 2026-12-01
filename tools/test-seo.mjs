@@ -17,9 +17,9 @@ t('clip: کوتاه‌کردن در مرز کلمه', () => {
 const good = {
   name: 'مانتو کتان سبک', slug: encodeURIComponent('مانتو-کتان-سبک'),
   short_description: 'مانتو کتان سبک و خنک مخصوص تابستان با دوخت تمیز.',
-  description: ('مانتو کتان سبک و خنک برای روزهای گرم. ' + 'جنس پارچه نرم و مقاوم است و شست‌وشو آسان دارد. '.repeat(20)),
+  description: '<p>مانتو کتان سبک و خنک برای روزهای گرم. ' + 'جنس پارچه نرم و مقاوم است و شست‌وشو آسان دارد. '.repeat(30) + '</p><h2>ویژگی‌های مانتو کتان سبک</h2><p>' + 'دوخت تمیز و الگوی راحت باعث می‌شود در رفت‌وآمد روزانه حس خوبی داشته باشید. '.repeat(25) + 'برای انتخاب‌های بیشتر <a href="/product-category/manto">دسته‌ی مانتو</a> را ببینید و درباره‌ی نگهداری کتان <a href="https://example.org/linen-care">این راهنما</a> را بخوانید. مانتو کتان را با آب سرد بشویید. مانتو کتان را در سایه خشک کنید. مانتو کتان را با دمای کم اتو کنید.</p>',
   image: { id: 1, alt: 'مانتو کتان' }, gallery: [{ id: 2, alt: 'پشت مانتو' }],
-  seo: { title: 'مانتو کتان سبک تابستانی | فروشگاه', desc: 'خرید آنلاین مانتو کتان سبک و خنک تابستانی با دوخت تمیز و رنگ‌بندی متنوع؛ مناسب محل کار و رفت‌وآمد روزمره.', kw: 'مانتو کتان', noindex: false },
+  seo: { title: 'مانتو کتان سبک تابستانی | فروشگاه', desc: 'خرید آنلاین مانتو کتان سبک و خنک تابستانی با دوخت تمیز و رنگ‌بندی متنوع؛ مناسب محل کار و رفت‌وآمد روزمره. ارسال سریع به سراسر کشور.', kw: 'مانتو کتان', noindex: false },
 };
 t('محصول کامل: امتیاز بالا و بدون مورد «bad»', () => {
   const r = analyze(good, { siteName: 'فروشگاه' });
@@ -86,7 +86,8 @@ t('autoSeo: طول عنوان ۳۰–۶۰ (یا نزدیک) و توضیح ۱۲۰
   for (const p of samples) {
     const r = autoSeo(p, { siteName: SITE });
     assert.ok(len(r.title) >= 18 && len(r.title) <= 60, `${p.name}: title ${len(r.title)} «${r.title}»`);
-    assert.ok(len(r.desc) >= 60 && len(r.desc) <= 160, `${p.name}: desc ${len(r.desc)} «${r.desc}»`);
+    // برای محصولی با اطلاعات بسیار کم، توضیح نباید با ادعای ساختگی پر شود؛ پس کف ۵۰ (نه ۶۰)
+    assert.ok(len(r.desc) >= 50 && len(r.desc) <= 160, `${p.name}: desc ${len(r.desc)} «${r.desc}»`);
     assert.ok(norm(r.title).includes(norm(r.kw)) && norm(r.desc).includes(norm(r.kw)), `${p.name}: kw «${r.kw}» نیست`);
     assert.ok(r.slug && !/\s/.test(r.slug), 'slug=' + r.slug);
   }
@@ -98,12 +99,12 @@ t('autoSeo: کلمه‌ی کلیدی دلخواه رعایت می‌شود و د
 });
 t('autoSeo: نامک از کلمه‌ی کلیدی (نیم‌فاصله → خط‌تیره) و alt تصاویر یکتا', () => {
   const r = autoSeo({ name: 'هندزفری بی‌سیم گرین لاین' }); assert.equal(r.slug, 'هندزفری-بی-سیم');
-  assert.equal(r.alts.main, 'هندزفری بی‌سیم گرین لاین'); assert.notEqual(r.alts.gallery(0), r.alts.gallery(1)); assert.ok(r.alts.gallery(0).includes('تصویر'));
+  assert.ok(r.alts.main.startsWith(r.kw) && r.alts.main.includes('هندزفری بی‌سیم گرین لاین'), r.alts.main); // alt اصلی: «کلمه‌ی کلیدی - نام» (Rank Math) assert.notEqual(r.alts.gallery(0), r.alts.gallery(1)); assert.ok(r.alts.gallery(0).includes('تصویر'));
 });
 t('autoSeo: با توضیحات و تصویر، امتیاز تحلیل خوب می‌شود و مورد «bad» سئو ندارد', () => {
   const p = { ...samples[0], description: samples[0].description + ' ' + 'نمونه جمله‌ی کامل درباره‌ی جنس و دوخت و نگهداری محصول است. '.repeat(18), image: { id: 1, alt: '' }, gallery: [{ id: 2, alt: '' }] };
   const r = autoSeo(p, { siteName: SITE });
-  const res = analyze({ ...p, slug: r.slug, image: { id: 1, alt: r.alts.main }, gallery: [{ id: 2, alt: r.alts.gallery(0) }], seo: { title: r.title, desc: r.desc, kw: r.kw } }, { siteName: SITE });
+  const res = analyze({ ...p, description: r.description || p.description, slug: r.slug, image: { id: 1, alt: r.alts.main }, gallery: [{ id: 2, alt: r.alts.gallery(0) }], seo: { title: r.title, desc: r.desc, kw: r.kw } }, { siteName: SITE });
   assert.ok(res.score >= 85, 'score=' + res.score + JSON.stringify(res.items.filter((i) => i.level !== 'ok').map((i) => i.id)));
   assert.ok(!res.items.some((i) => i.level === 'bad'));
 });

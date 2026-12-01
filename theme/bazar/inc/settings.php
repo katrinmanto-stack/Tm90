@@ -165,6 +165,7 @@ function bazar_clean($f, $v) {
       return ($id > 0 && wp_attachment_is_image($id)) ? $id : 0;
 
     case 'textarea':
+      if (!empty($f['kses']) && function_exists('bazar_kses_badges')) return bazar_trim_to(bazar_kses_badges(is_string($v) ? $v : ''), $max ? $max : 6000);
       return bazar_trim_to(sanitize_textarea_field(is_string($v) ? $v : ''), $max ? $max : 600);
 
     case 'email':
@@ -481,6 +482,7 @@ function bazar_banners_html() {
   $list = bazar_clean($fields['banners'], bazar_value('banners'));
   $out  = '';
   $n    = 0;
+  $mosaic = bazar_banners_is_mosaic();
   foreach ($list as $b) {
     if (empty($b['on'])) continue;
     $n++;
@@ -494,10 +496,14 @@ function bazar_banners_html() {
     ));
     if (!$img) { $n--; continue; }
     $inner = $b['link'] !== '' ? '<a href="' . esc_url($b['link']) . '">' . $img . '</a>' : $img;
-    $out  .= '<div class="bazar-banner">' . $inner . '</div>';
+    // موزاییک: الگوی «عریض، مربعی، مربعی» تکرار می‌شود (۱ عریض، ۲ و ۳ مربعی، ۴ عریض، …)
+    $w = $mosaic ? ' data-w="' . (($n - 1) % 3 === 0 ? 'wide' : 'half') . '"' : '';
+    $out  .= '<div class="bazar-banner"' . $w . '>' . $inner . '</div>';
   }
-  return $out === '' ? '' : '<div class="bazar-banners" role="region" aria-label="بنرها">' . $out . '</div>';
+  return $out === '' ? '' : '<div class="bazar-banners' . ($mosaic ? ' is-mosaic' : '') . '" role="region" aria-label="بنرها">' . $out . '</div>';
 }
+
+function bazar_banners_is_mosaic() { return bazar_opt('banner_layout') === 'mosaic'; }
 
 add_action('after_setup_theme', 'bazar_preview_filters', 20);
 function bazar_preview_filters() {
@@ -526,6 +532,7 @@ function bazar_body_classes($c) {
   if (!bazar_on('topbar_on')) $c[] = 'bz-no-topbar';
   if (bazar_on('fx')) $c[] = 'bz-fx';
   if (bazar_opt('shop_columns') === '3') $c[] = 'bz-cols-3';
+  if (bazar_on('tabbar_on') && bazar_opt('tabbar_style') === 'notch') $c[] = 'bz-tab-notch';
   return $c;
 }
 

@@ -2,12 +2,13 @@ import { h, $, mount, toast, debounce } from './dom.js';
 import { icon } from './icons.js';
 import { loadConn, saveConn, clearConn, connect, call, uploadImage } from './api.js';
 import { renderField, presetsBlock, paletteStrip } from './fields.js';
-import { mountProducts, saveCurrent, isDirty } from './products.js';
-import { mountOrders, startOrderWatch, reloadOrders, isOrderDirty } from './orders.js';
+import { mountProducts, saveCurrent, isDirty, startNewProduct, startPdfImport } from './products.js';
+import { mountOrders, startOrderWatch, reloadOrders, isOrderDirty, presetOrders, openOrder } from './orders.js';
 import { mountStats } from './stats.js';
+import { mountDashboard, refreshDashboard } from './dashboard.js';
 import { openStudio } from './photo.js';
 
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '3.0.0';
 const root = $('#app');
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -15,7 +16,7 @@ const wide = () => matchMedia('(min-width:1000px)').matches;
 
 const S = {
   conn: null, schema: null, fields: new Map(), base: {}, values: {}, site: {},
-  group: null, tab: 'look', busy: false, previewOpen: false, device: 'mobile', previewUrl: '', previewTimer: 0, install: null,
+  group: null, tab: 'home', busy: false, previewOpen: false, device: 'mobile', previewUrl: '', previewTimer: 0, install: null,
 };
 
 /* ================= کمکی‌های وضعیت ================= */
@@ -76,7 +77,7 @@ function viewConnect(prefill = {}, error = '') {
 
   mount(root, h('div', { class: 'welcome' },
     h('div', { class: 'welcome-art', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
-    h('div', { class: 'welcome-t' }, h('b', {}, 'Sungold'), h('span', {}, 'مدیریت ظاهر فروشگاه')), form));
+    h('div', { class: 'welcome-t' }, h('b', {}, 'Sungold'), h('span', {}, 'پنل مدیریت فروشگاه')), form));
 }
 
 /* ================= صفحه‌ی اصلی اپ ================= */
@@ -85,7 +86,7 @@ let frame, pvbox, pvwrap, pvstate, colorExtras;
 function viewMain() {
   const appbar = h('header', { class: 'appbar' },
     h('div', { class: 'brandmark', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
-    h('div', { class: 'ttl' }, h('b', {}, S.site.name || 'Sungold'), h('small', {}, 'مدیریت فروشگاه')),
+    h('div', { class: 'ttl' }, h('b', {}, S.site.name || 'Sungold'), h('small', { id: 'sub' }, TITLES[S.tab] || '')),
     h('button', { class: 'iconbtn light', type: 'button', onclick: openSettings, 'aria-label': 'تنظیمات اتصال' }, icon('gear')));
 
   frame = h('iframe', { id: 'pvframe', title: 'پیش‌نمایش سایت', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups', referrerpolicy: 'no-referrer' });
@@ -110,9 +111,9 @@ function viewMain() {
 
   mount(root,
     h('div', { class: 'shell' },
-      h('div', { class: 'col' }, appbar, tabsNav(), h('nav', { class: 'groups', id: 'groups', 'aria-label': 'بخش‌های تنظیمات' }), h('main', { class: 'form', id: 'form' })),
+      h('div', { class: 'col' }, appbar, h('nav', { class: 'groups', id: 'groups', 'aria-label': 'بخش‌های تنظیمات' }), h('main', { class: 'form', id: 'form' })),
       pane),
-    h('div', { class: 'bar', id: 'bar' }));
+    h('div', { class: 'bar', id: 'bar' }), dockNav());
   drawGroups(); renderForm(); updateBar();
   if (fullTab(S.tab)) setTab(S.tab); else if (wide()) schedulePreview(true);
   watchOrders();
@@ -120,14 +121,45 @@ function viewMain() {
 
 /* ---------- تب‌های اصلی: ظاهر قالب | محصولات ---------- */
 const prodCtx = () => ({ badge: (n) => setOrderBadge(n), call: (route, opts) => call(S.conn, route, opts), upload: (f) => uploadImage(S.conn, f), toast, studio: (file, onUse) => openStudio({ toast }, file, { onUse }), siteName: S.site.name, siteUrl: S.site.url, woocommerce: S.site.woocommerce !== false });
-function tabsNav() {
-  const t = (id, label, ic) => h('button', { type: 'button', role: 'tab', 'data-tab': id, class: S.tab === id ? 'on' : '', 'aria-selected': String(S.tab === id), onclick: () => setTab(id) }, icon(ic, 18), label);
-  return h('nav', { class: 'apptabs', role: 'tablist', 'aria-label': 'بخش‌های اپ' }, t('look', 'ظاهر', 'palette'), t('banners', 'بنرها', 'image'), t('products', 'محصولات', 'box'), t('orders', 'سفارشات', 'receipt'), t('stats', 'آمار', 'chart'));
+const TITLES = { home: 'داشبورد', orders: 'سفارش‌ها', products: 'محصولات', look: 'ظاهر فروشگاه', banners: 'بنرها', stats: 'آمار بازدید' };
+const MORE = ['look', 'banners', 'stats'];
+function dockNav() {
+  const t = (id, label, ic) => h('button', { type: 'button', 'data-tab': id, class: S.tab === id ? 'on' : '', 'aria-current': S.tab === id ? 'page' : 'false', onclick: () => setTab(id) }, icon(ic, 24), label);
+  return h('nav', { class: 'dock', 'aria-label': 'بخش‌های اپ' },
+    t('home', 'داشبورد', 'dashboard'), t('orders', 'سفارش‌ها', 'receipt'), t('products', 'محصولات', 'box'),
+    h('button', { type: 'button', 'data-more': '', class: MORE.includes(S.tab) ? 'on' : '', 'aria-haspopup': 'dialog', onclick: openMore }, icon('more', 24), 'بیشتر'));
+}
+function openMore() {
+  const esc = (e) => { if (e.key === 'Escape') close(); };
+  const close = () => { document.removeEventListener('keydown', esc); sheet.remove(); };
+  const row = (attrs, ic, title, sub, go) => h('button', { type: 'button', ...attrs, onclick: go },
+    h('span', { class: 'mi' }, icon(ic, 20)), h('span', { class: 'mt' }, h('b', {}, title), h('small', {}, sub)), h('span', { class: 'chev' }, icon('back', 18)));
+  const tab = (id, ic, title, sub) => row({ 'data-tab': id }, ic, title, sub, () => { close(); setTab(id); });
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'بخش‌های بیشتر', onclick: (e) => { if (e.target === sheet) close(); } },
+    h('div', { class: 'sheet-c card' },
+      h('div', { class: 'sheet-h' }, h('h2', {}, 'بیشتر'), h('button', { class: 'iconbtn', type: 'button', onclick: close, 'aria-label': 'بستن' }, icon('close'))),
+      h('div', { class: 'menu' },
+        tab('look', 'palette', 'ظاهر فروشگاه', 'رنگ، فونت، هدر، فوتر و منوها'),
+        tab('banners', 'image', 'بنرها', 'اسلایدر و بنرهای صفحه‌ی اصلی'),
+        tab('stats', 'chart', 'آمار بازدید', 'بازدید، سبد خرید و منابع ورود'),
+        row({ 'data-settings': '' }, 'gear', 'اتصال و ابزارها', S.conn.site.replace(/^https?:\/\//, ''), () => { close(); openSettings(); }))));
+  document.addEventListener('keydown', esc);
+  document.body.append(sheet);
+}
+/* پرش از داشبورد به بخش‌ها: وضعیت سفارش، یک سفارش مشخص، یا «محصول جدید / ورود از PDF» */
+function navigate(tab, o = {}) {
+  if (tab === 'orders') presetOrders({ status: o.status || '' });
+  setTab(tab);
+  if (tab === 'orders' && o.id) openOrder(o.id);
+  if (tab === 'products') { if (o.action === 'new') startNewProduct(); else if (o.action === 'import') startPdfImport(); }
 }
 function syncTabs() {
-  document.querySelectorAll('[data-tab]').forEach((b) => { const on = b.dataset.tab === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  document.querySelectorAll('[data-tab]').forEach((b) => { const on = b.dataset.tab === S.tab; b.classList.toggle('on', on); if (b.closest('.dock')) b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  const more = document.querySelector('[data-more]'); if (more) more.classList.toggle('on', MORE.includes(S.tab));
+  const sub = $('#sub'); if (sub) sub.textContent = TITLES[S.tab] || '';
 }
-const fullTab = (t) => t === 'products' || t === 'orders' || t === 'stats';
+const fullTab = (t) => t === 'home' || t === 'products' || t === 'orders' || t === 'stats';
+const dashCtx = () => ({ ...prodCtx(), go: navigate });
 function setTab(t) {
   S.tab = t;
   if (t === 'banners') S.group = 'home';
@@ -136,7 +168,8 @@ function setTab(t) {
   const bar = $('#bar'); if (bar) bar.hidden = fullTab(t);
   syncTabs();
   if (t !== 'banners') window.scrollTo({ top: 0 });
-  if (t === 'products') mountProducts($('#form'), prodCtx());
+  if (t === 'home') mountDashboard($('#form'), dashCtx());
+  else if (t === 'products') mountProducts($('#form'), prodCtx());
   else if (t === 'orders') mountOrders($('#form'), prodCtx());
   else if (t === 'stats') mountStats($('#form'), prodCtx());
   else {
@@ -284,7 +317,7 @@ function watchOrders() {
   if (S.site.woocommerce === false) return;
   S.stopWatch = startOrderWatch((route, opts) => call(S.conn, route, opts), {
     onCount: setOrderBadge,
-    onNew: (i) => { toast(i && i.request ? 'درخواست خرید جدید رسید' : 'سفارش جدید رسید', 'ok'); if (S.tab === 'orders') reloadOrders(); },
+    onNew: (i) => { toast(i && i.request ? 'درخواست خرید جدید رسید' : 'سفارش جدید رسید', 'ok'); if (S.tab === 'orders') reloadOrders(); else if (S.tab === 'home') refreshDashboard(); },
   });
 }
 

@@ -28,7 +28,7 @@ if (class_exists('Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPa
     public function get_payment_method_data() {
       return array(
         'title'       => 'ثبت درخواست خرید',
-        'description' => 'سفارش شما ابتدا از نظر موجودی بررسی می‌شود. بعد از تأیید، پیوند پرداخت برای شما ایمیل می‌شود.',
+        'description' => 'سفارش شما ابتدا از نظر موجودی بررسی می‌شود. بعد از تأیید، پیوند پرداخت برایتان ارسال می‌شود (ایمیل، پیامک یا تماس).',
         'supports'    => array('products'),
       );
     }

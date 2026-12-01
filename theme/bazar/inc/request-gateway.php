@@ -11,7 +11,7 @@ if (class_exists('WC_Payment_Gateway') && !class_exists('Bazar_Request_Gateway')
       $this->has_fields         = false;
       $this->supports           = array('products');
       $this->title              = 'ثبت درخواست خرید';
-      $this->description        = 'سفارش شما ابتدا از نظر موجودی بررسی می‌شود. بعد از تأیید، پیوند پرداخت برای شما ایمیل می‌شود.';
+      $this->description        = 'سفارش شما ابتدا از نظر موجودی بررسی می‌شود. بعد از تأیید، پیوند پرداخت برایتان ارسال می‌شود (ایمیل، پیامک یا تماس).';
       $this->enabled            = 'yes';
     }
 

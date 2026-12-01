@@ -263,10 +263,12 @@ export function analyze(p, { minWords = 600, maxSlugLen = 50, editable = true, s
   }
 
   const slugStr = slugText(p.slug);
-  if (len(p.slug || '') > maxSlugLen) {
-    add('slug_len', 'warn', 'نامک (URL) طولانی است', `${len(p.slug || '')} کاراکتر؛ کوتاه‌تر باشد بهتر است.`);
+  // وردپرس نامک فارسی را درصدکدشده (%d9…) برمی‌گرداند؛ طول باید روی متن خوانا سنجیده شود.
+  const slugLen = len(slugStr);
+  if (slugLen > maxSlugLen) {
+    add('slug_len', 'warn', 'نامک (URL) طولانی است', `${slugLen} کاراکتر؛ کوتاه‌تر باشد بهتر است.`);
   } else if (p.slug) {
-    add('slug_len', 'ok', 'طول نامک مناسب است', `${len(p.slug)} کاراکتر`);
+    add('slug_len', 'ok', 'طول نامک مناسب است', `${slugLen} کاراکتر`);
   }
 
   const plainDesc = stripHtml(p.description);

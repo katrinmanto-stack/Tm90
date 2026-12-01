@@ -20,6 +20,9 @@ def wait_preview(pg, changed=True):
     pg.wait_for_function("!document.querySelector('.pv-state.show')", timeout=8000)
     pg.wait_for_timeout(500)
 
+def to_look(pg):
+    pg.wait_for_selector('.dock'); pg.click('[data-more]'); pg.click('.menu [data-tab=look]'); pg.wait_for_selector('#form .card')
+
 with sync_playwright() as p:
     b=p.chromium.launch()
     # ---------------- Desktop ----------------
@@ -33,7 +36,7 @@ with sync_playwright() as p:
     pg.click('button[type=submit]'); pg.wait_for_selector('.msg.bad:not([hidden])')
     check('wrong password shows error', 'رمز' in pg.inner_text('.msg.bad'))
     # correct
-    pg.fill('input[type=password]',PASS); pg.click('button[type=submit]'); pg.wait_for_selector('#form .card')
+    pg.fill('input[type=password]',PASS); pg.click('button[type=submit]'); to_look(pg)
     check('connected -> settings form rendered', pg.locator('#form .field').count()>=3)
     check('group chips from schema', pg.locator('.chip').count()==8, str(pg.locator('.chip').count()))
     wait_preview(pg)
@@ -101,7 +104,7 @@ with sync_playwright() as p:
     pg.add_init_script("window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI))")
     pg.goto(BASE+'/app/'); pg.wait_for_selector('.connect')
     pg.fill('input[autocomplete=url]',BASE); pg.fill('input[autocomplete=username]','admin'); pg.fill('input[type=password]',PASS); pg.click('button[type=submit]')
-    pg.wait_for_selector('#form .card'); pg.click('.chip:has-text("رنگ و ظاهر")'); pg.wait_for_selector('.preset'); pg.click('.preset:has-text("مشکی و طلایی")')
+    to_look(pg); pg.click('.chip:has-text("رنگ و ظاهر")'); pg.wait_for_selector('.preset'); pg.click('.preset:has-text("مشکی و طلایی")')
     pg.wait_for_timeout(2500)
     v=pg.evaluate("window.__csp")
     check('CSP enforced with zero violations in the app', v==[], str(v))
@@ -113,7 +116,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE+'/app/'); pg.wait_for_selector('.connect'); pg.screenshot(path=f'{SH}/10-connect-mobile.png')
     pg.fill('input[autocomplete=url]',BASE); pg.fill('input[autocomplete=username]','admin'); pg.fill('input[type=password]',PASS); pg.click('button[type=submit]')
-    pg.wait_for_selector('#form .card'); pg.screenshot(path=f'{SH}/11-main-mobile.png')
+    to_look(pg); pg.screenshot(path=f'{SH}/11-main-mobile.png')
     check('mobile: preview pane hidden by default', not pg.locator('#pane').is_visible())
     pg.click('.chip:has-text("رنگ و ظاهر")'); pg.click('.preset:has-text("عنابی و رزگلد")')
     pg.screenshot(path=f'{SH}/12-colors-mobile.png', full_page=False)
@@ -124,7 +127,7 @@ with sync_playwright() as p:
     ov=pg.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth")
     check('mobile: no horizontal overflow', ov==0, str(ov))
     # session persists across reload
-    pg.reload(); pg.wait_for_selector('#form .card'); check('session persisted after reload', True)
+    pg.reload(); to_look(pg); check('session persisted after reload', True)
     ctx.close(); b.close()
 
 print('\nJS errors:', errs or 'none')

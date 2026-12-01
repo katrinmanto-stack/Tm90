@@ -28,12 +28,12 @@ with sync_playwright() as p:
 
     pg.goto(BASE + '/app/'); pg.wait_for_selector('.connect')
     pg.fill('input[placeholder="https://sungold.ir"]', BASE); pg.fill('input[placeholder="admin"]', 'admin'); pg.fill('input[type=password]', PASS)
-    pg.click('button[type=submit]'); pg.wait_for_selector('.apptabs')
-    check('4 tabs incl. orders', pg.locator('[data-tab]').count() == 4 and pg.locator('[data-tab=orders]').count() == 1)
+    pg.click('button[type=submit]'); pg.wait_for_selector('.dock')
+    check('dock: home, orders, products + more', pg.locator('.dock [data-tab]').count() == 3 and pg.locator('[data-more]').count() == 1 and pg.locator('[data-tab=orders]').count() == 1)
     pg.wait_for_selector('[data-tab=orders] .tbadge')
     check('badge shows processing count (۱)', pg.inner_text('[data-tab=orders] .tbadge').strip() == '۱')
-    tabs = pg.evaluate("[...document.querySelectorAll('.apptabs button')].map(b=>[Math.round(b.getBoundingClientRect().width), b.scrollWidth>b.clientWidth+1])")
-    check('all 4 tabs fit on a 390px phone without clipping', all(not clip for _, clip in tabs), str(tabs))
+    tabs = pg.evaluate("[...document.querySelectorAll('.dock button')].map(b=>[Math.round(b.getBoundingClientRect().width), b.scrollWidth>b.clientWidth+1])")
+    check('all 4 dock buttons fit on a 390px phone without clipping', all(not clip for _, clip in tabs), str(tabs))
 
     # ---------- فهرست ----------
     pg.click('[data-tab=orders]'); pg.wait_for_selector('.orow')
@@ -137,7 +137,7 @@ with sync_playwright() as p:
     # ---------- سایر تب‌ها هنوز سالم ----------
     pg.click('[data-tab=products]'); pg.wait_for_selector('.prow')
     check('products tab still works after orders', pg.locator('.prow').count() >= 4)
-    pg.click('[data-tab=look]'); pg.wait_for_selector('#groups .chip')
+    pg.click('[data-more]'); pg.click('.menu [data-tab=look]'); pg.wait_for_selector('#groups .chip')
     check('look tab restores bar + groups', pg.locator('#bar').is_visible() and pg.locator('#groups').is_visible())
 
     # ---------- دسکتاپ ----------
@@ -145,7 +145,7 @@ with sync_playwright() as p:
     dk.on('dialog', lambda x: x.accept())
     dk.goto(BASE + '/app/'); dk.wait_for_selector('.connect')
     dk.fill('input[placeholder="https://sungold.ir"]', BASE); dk.fill('input[placeholder="admin"]', 'admin'); dk.fill('input[type=password]', PASS)
-    dk.click('button[type=submit]'); dk.wait_for_selector('.apptabs'); dk.click('[data-tab=orders]'); dk.wait_for_selector('.orow')
+    dk.click('button[type=submit]'); dk.wait_for_selector('.dock'); dk.click('[data-tab=orders]'); dk.wait_for_selector('.orow')
     check('desktop: orders list renders in single column mode', dk.locator('.mode-products').count() == 1 and dk.locator('.pane').is_hidden())
     dk.screenshot(path=f'{SH}/o3-list-desktop.png')
 

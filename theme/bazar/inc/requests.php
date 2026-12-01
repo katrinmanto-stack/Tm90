@@ -4,7 +4,7 @@
  *
  * جریان: مشتری سفارش را ثبت می‌کند (روش پرداخت «ثبت درخواست خرید»، بدون هیچ پرداختی) ← وضعیت «درخواست خرید»
  *        ← فروشنده موجودی را در اپ می‌بیند و تأیید یا رد می‌کند.
- * تأیید: موجودی رزرو می‌شود، وضعیت «در انتظار پرداخت» می‌شود و پیوند پرداخت برای مشتری ایمیل می‌شود.
+ * تأیید: موجودی رزرو می‌شود، وضعیت «در انتظار پرداخت» می‌شود و پیوند پرداخت برای مشتری ایمیل می‌شود (مشتری بدون ایمیل: فروشنده لینک را از اپ با واتس‌اپ/پیامک می‌فرستد).
  * رد:    سفارش لغو می‌شود و دلیل برای مشتری ایمیل می‌شود.
  * اگر مشتری تا پایان مهلت پرداخت نکند، سفارش خودکار لغو و موجودی آزاد می‌شود.
  *
@@ -115,9 +115,44 @@ function bazar_req_notify_admin($o) {
 add_filter('woocommerce_thankyou_order_received_text', 'bazar_req_thankyou', 10, 2);
 function bazar_req_thankyou($text, $o) {
   if ($o instanceof WC_Order && $o->get_status() === BAZAR_REQ_STATUS) {
-    return 'درخواست خرید شما ثبت شد. بعد از بررسی موجودی، پیوند پرداخت برای شما ایمیل می‌شود و در بخش «حساب من ← سفارش‌ها» هم دیده می‌شود.';
+    if ($o->get_billing_email() === '') {
+      return 'درخواست خرید شما ثبت شد. بعد از بررسی موجودی، فروشگاه با شما تماس می‌گیرد یا پیوند پرداخت را در واتساپ برایتان می‌فرستد.';
+    }
+    return 'درخواست خرید شما ثبت شد. بعد از بررسی موجودی، پیوند پرداخت در ایمیل یا واتساپ برایتان ارسال می‌شود و در بخش «حساب من ← سفارش‌ها» هم دیده می‌شود.';
   }
   return $text;
+}
+
+/* ------------------------------------------------------------ راهنمای متحرک بعد از ثبت درخواست
+   وسط صفحه‌ی «سفارش دریافت شد» یک‌بار برای هر درخواست نمایش داده می‌شود (assets/request-tour.js).
+   بدون جاوااسکریپت یا بعد از بستن، فقط همان متن معمولی صفحه دیده می‌شود. با فیلتر bazar_req_tour می‌شود خاموشش کرد. */
+add_action('wp_enqueue_scripts', 'bazar_req_tour_assets');
+function bazar_req_tour_assets() {
+  if (!function_exists('is_wc_endpoint_url') || !is_wc_endpoint_url('order-received')) return;
+  wp_enqueue_script('bazar-request-tour', get_template_directory_uri() . '/assets/request-tour.js', array(), defined('BAZAR_V') ? BAZAR_V : '1', true);
+}
+
+add_action('woocommerce_thankyou', 'bazar_req_tour_markup', 5);
+function bazar_req_tour_markup($order_id) {
+  $o = function_exists('wc_get_order') ? wc_get_order((int) $order_id) : null;
+  if (!($o instanceof WC_Order) || $o->get_status() !== BAZAR_REQ_STATUS) return;
+  if (!apply_filters('bazar_req_tour', true, $o)) return;
+  $third = ($o->get_billing_email() === '')
+    ? 'پیوند پرداخت در واتساپ برایتان ارسال می‌شود'
+    : 'پیوند پرداخت در ایمیل یا واتساپ برایتان ارسال می‌شود';
+  echo '<div class="bz-rt" id="bz-rt" data-order="' . esc_attr((int) $o->get_id()) . '" role="dialog" aria-modal="true" aria-labelledby="bz-rt-t" hidden>';
+  echo '<div class="bz-rt__card" tabindex="-1">';
+  echo '<button class="bz-rt__x" type="button" aria-label="بستن">&times;</button>';
+  echo '<svg class="bz-rt__check" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="33" pathLength="1"/><path d="M24 39l10 10 19-21" pathLength="1"/></svg>';
+  echo '<h2 class="bz-rt__t" id="bz-rt-t">درخواست خرید شما ثبت شد</h2>';
+  echo '<p class="bz-rt__no">شماره‌ی درخواست: <bdi>#' . esc_html($o->get_order_number()) . '</bdi></p>';
+  echo '<ol class="bz-rt__steps">';
+  echo '<li class="is-done">درخواست شما ثبت شد</li>';
+  echo '<li class="is-now">فروشگاه موجودی کالاها را بررسی می‌کند</li>';
+  echo '<li>' . esc_html($third) . '</li>';
+  echo '</ol>';
+  echo '<button class="bz-rt__ok" type="button">متوجه شدم</button>';
+  echo '</div></div>';
 }
 
 /* ------------------------------------------------------------ موجودی */
@@ -163,7 +198,8 @@ function bazar_req_present($o) {
   }
   $exp = (int) $o->get_meta('_bazar_pay_expires');
   if ($st === 'pending' && $exp > 0) {
-    return array('state' => 'approved', 'stock' => array(), 'all_ok' => true, 'hours' => bazar_req_hours(), 'expires' => $exp);
+    // pay_url: برای مشتری بدون ایمیل، فروشنده لینک را از اپ با واتس‌اپ/پیامک می‌فرستد
+    return array('state' => 'approved', 'stock' => array(), 'all_ok' => true, 'hours' => bazar_req_hours(), 'expires' => $exp, 'pay_url' => $o->get_checkout_payment_url());
   }
   return null;
 }

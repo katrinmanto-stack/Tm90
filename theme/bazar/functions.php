@@ -1,12 +1,12 @@
 <?php
 if (!defined('ABSPATH')) exit;
-define('BAZAR_V', '4.8.0');
+define('BAZAR_V', '4.22.0');
 
 /*
  * ماژول‌های تنظیمات (inc/): هر کدام جداگانه و امن بارگذاری می‌شوند؛
  * اگر یکی خطا داشت (مثلاً سینتکس)، قالب با تنظیمات پیش‌فرض کار می‌کند و سایت سفید نمی‌شود.
  */
-foreach (array('settings', 'rest', 'customizer', 'extras', 'products', 'orders', 'requests') as $bz_part) {
+foreach (array('settings', 'rest', 'customizer', 'extras', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges', 'customers', 'coupons', 'reviews', 'catalog', 'feed') as $bz_part) {
   $bz_file = get_template_directory() . '/inc/' . $bz_part . '.php';
   if (!is_readable($bz_file)) continue;
   try {
@@ -87,7 +87,7 @@ function bazar_icon($n, $c = '') {
   return '<svg class="ic '.$c.'" viewBox="0 0 24 24" aria-hidden="true"><path d="'.($p[$n] ?? '').'"/></svg>';
 }
 
-function bazar_cart_badge() { $n = bazar_cart_count(); return '<b class="cart-count'.($n ? '' : ' is-zero').'">'.$n.'</b>'; }
+function bazar_cart_badge() { $n = bazar_cart_count(); $t = (function_exists('bazar_fa_digits_on') && bazar_fa_digits_on()) ? bazar_fa_digits($n) : $n; return '<b class="cart-count'.($n ? '' : ' is-zero').'">'.$t.'</b>'; }
 function bazar_account_url() { return function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : wp_login_url(); }
 function bazar_shop_url()    { return function_exists('wc_get_page_id') ? get_permalink(wc_get_page_id('shop')) : home_url('/'); }
 function bazar_cart_count()  { return function_exists('WC') && WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0; }

@@ -73,7 +73,7 @@ function bazar_rest_ping() {
     'theme'         => 'bazar',
     'version'       => defined('BAZAR_V') ? BAZAR_V : '',
     'api'           => 1,
-    'features'      => array('settings', 'products', 'orders', 'requests'),
+    'features'      => array('settings', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges'),
     'https'         => is_ssl(),
     'woocommerce'   => class_exists('WooCommerce'),
     'app_passwords' => function_exists('wp_is_application_passwords_available') ? wp_is_application_passwords_available() : false,
