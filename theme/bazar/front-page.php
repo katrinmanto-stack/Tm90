@@ -65,6 +65,7 @@ function bazar_tile($t, $cls = '') {
 </section>
 <?php endif; ?>
 
+<?php if ($sec === 'categories' && function_exists('bazar_bento_html')) echo bazar_bento_html(); ?>
 <?php if ($sec === 'featured' && $wc) : ?>
 <section class="wrap" id="featured" data-sec="featured">
   <div class="sh"><h2><?php echo esc_html($feat_ttl); ?></h2>
@@ -82,7 +83,7 @@ function bazar_tile($t, $cls = '') {
 
 <?php if ($sec === 'promo' && $wc) : ?>
 <section class="wrap promo">
-  <div><h2><?php echo esc_html(bazar_or('promo_title', 'تخفیف‌های ویژه را از دست نده')); ?></h2><p><?php echo esc_html(bazar_or('promo_text', 'محصولات تخفیف‌دار را یک‌جا ببین و سریع‌تر انتخاب کن.')); ?></p></div>
+  <div><h2><?php echo esc_html(bazar_or('promo_title', 'تخفیف‌های ویژه را از دست نده')); ?></h2><p><?php echo esc_html(bazar_or('promo_text', 'محصولات تخفیف‌دار را یک‌جا ببین و سریع‌تر انتخاب کن.')); ?></p><?php if (function_exists('bazar_promo_timer_html')) echo bazar_promo_timer_html(); ?></div>
   <a class="btn" href="#featured" data-tab-go="tab-sale"><?php echo esc_html(bazar_or('promo_btn', 'مشاهده تخفیف‌ها')); ?></a>
 </section>
 <?php endif; ?>

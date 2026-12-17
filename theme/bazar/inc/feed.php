@@ -103,7 +103,7 @@ function bazar_feed_orders(&$items) {
       'ts'    => (int) $d->getTimestamp(),
       'title' => 'سفارش ' . $o->get_order_number() . ($name !== '' ? ' · ' . $name : ''),
       'sub'   => (isset($labels['wc-' . $st]) ? $labels['wc-' . $st] : $st) . ' · ' . bazar_feed_fmt_money($o->get_total()),
-      'level' => in_array($st, array('processing', 'bazar-request'), true) ? 'action' : 'info',
+      'level' => in_array($st, array('processing', 'on-hold', 'bazar-request'), true) ? 'action' : 'info',
       'ref'   => array('tab' => 'orders', 'id' => (int) $o->get_id()),
     );
   }

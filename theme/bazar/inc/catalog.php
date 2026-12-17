@@ -9,6 +9,7 @@
  * POST   /products/bulk              {ids:[…≤۱۰۰], action, value}
  *            action: price_percent | status | category_add | category_set | stock_status | trash
  * POST   /products/{id}/duplicate    کپی محصول (پیش‌نویس)؛ پاسخ: {id}
+ * POST   /products/sku-check         {skus:[…≤۵۰۰]} ← {existing:{SKU: شناسه}} (فقط SKUهایی که از قبل در فروشگاه هستند؛ برای ورود از PDF)
  *
  * دسترسی: دسته‌ها manage_product_terms، محصولات edit_products (حذف: delete_products) و برای هر محصول edit_post.
  * ویرایش گروهی هیچ محصولی را نیمه‌کاره رها نمی‌کند: خروجی فهرست done و skipped (با دلیل) است.
@@ -28,6 +29,9 @@ function bazar_cat_routes() {
   ));
   register_rest_route($ns, '/products/bulk', array(
     'methods' => 'POST', 'callback' => 'bazar_cat_rest_bulk', 'permission_callback' => 'bazar_cat_can_products',
+  ));
+  register_rest_route($ns, '/products/sku-check', array(
+    'methods' => 'POST', 'callback' => 'bazar_cat_rest_sku_check', 'permission_callback' => 'bazar_cat_can_products',
   ));
   register_rest_route($ns, '/products/(?P<id>\\d+)/duplicate', array(
     'methods' => 'POST', 'callback' => 'bazar_cat_rest_duplicate', 'permission_callback' => 'bazar_cat_can_products',
@@ -237,4 +241,20 @@ function bazar_cat_rest_duplicate($req) {
   $r = rest_ensure_response(array('id' => (int) $new->get_id(), 'source' => $id));
   $r->set_status(201);
   return $r;
+}
+
+/* ------------------------------------------------------------ بررسی دسته‌ای SKU */
+
+function bazar_cat_rest_sku_check($req) {
+  $in   = bazar_cat_body($req);
+  $skus = isset($in['skus']) && is_array($in['skus']) ? $in['skus'] : array();
+  if (count($skus) > 500) return bazar_cat_err('در هر بار حداکثر ۵۰۰ SKU.');
+  $out = array();
+  foreach ($skus as $s) {
+    $s = trim((string) $s);
+    if ($s === '' || strlen($s) > 100) continue;
+    $id = wc_get_product_id_by_sku($s);
+    if ($id) $out[$s] = (int) $id;
+  }
+  return rest_ensure_response(array('existing' => (object) $out));
 }

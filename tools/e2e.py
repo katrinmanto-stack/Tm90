@@ -91,7 +91,7 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{SH}/05-brand-logo-desktop.png')
 
     # ---- reset via settings sheet
-    pg.click('.appbar .iconbtn'); pg.wait_for_selector('.sheet')
+    pg.click('.appbar [aria-label="تنظیمات اتصال"]'); pg.wait_for_selector('.sheet')
     pg.screenshot(path=f'{SH}/06-sheet-desktop.png')
     pg.once('dialog', lambda d: d.accept()); pg.click('.sheet .btn.danger'); pg.wait_for_selector('#toast.ok')
     s=api('/bazar/v1/settings')['values']

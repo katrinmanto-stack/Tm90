@@ -103,7 +103,7 @@ with sync_playwright() as p:
 
     # --- منوی «بیشتر» ---
     pg.click('[data-more]'); pg.wait_for_selector('.menu')
-    check('more sheet lists look, banners, stats and connection', pg.locator('.menu button').count() == 4)
+    check('more sheet lists look, banners, stats, notification settings and connection', pg.locator('.menu button').count() == 5)
     pg.keyboard.press('Escape'); pg.wait_for_selector('.sheet', state='detached', timeout=2000)
     check('Escape closes the more sheet', pg.locator('.sheet').count() == 0)
     pg.click('[data-more]'); pg.click('.menu [data-tab=stats]'); pg.wait_for_selector('.dock [data-more].on')

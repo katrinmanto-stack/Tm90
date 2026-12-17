@@ -1,33 +1,51 @@
 name: android
 
-# ساخت فایل نصبی اندروید (APK). دستی: Actions → android → Run workflow
-# یا با ساختن تگ مثل v1.0.0 (APK به بخش Releases هم اضافه می‌شود).
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags:
+      - 'v*'
 
 permissions:
-  contents: write   # فقط برای ساختن Release روی تگ
+  contents: write
 
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
 
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with:
+          distribution: temurin
+          java-version: 21
 
       - name: Install Capacitor
         run: npm install --no-audit --no-fund
 
       - name: Create Android project from ./app
         run: npx cap add android
+
+      - name: Firebase (اعلان لحظه‌ای) — google-services.json از Secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            python3 -c "import json; j=json.load(open('android/app/google-services.json')); assert any(c['client_info']['android_client_info']['package_name']=='store.sungold.admin' for c in j['client']), 'در Firebase باید اپ اندروید با package name برابر store.sungold.admin ثبت شده باشد'; print('Firebase project:', j['project_info']['project_id'])"
+          else
+            echo "::warning::Secret با نام GOOGLE_SERVICES_JSON تنظیم نشده؛ APK ساخته می‌شود ولی اعلان لحظه‌ای کار نمی‌کند."
+          fi
+          # اندروید ۱۳ به بالا: مجوز نمایش اعلان
+          if ! grep -q POST_NOTIFICATIONS android/app/src/main/AndroidManifest.xml; then
+            sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          fi
 
       - name: Generate icons and splash from ./assets
         run: npx capacitor-assets generate --android
@@ -49,7 +67,7 @@ jobs:
           name: sungold-admin-apk
           path: sungold-admin.apk
 
-      - name: Attach APK to GitHub Release (tags only)
+      - name: Attach APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:

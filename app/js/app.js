@@ -6,9 +6,12 @@ import { mountProducts, saveCurrent, isDirty, startNewProduct, startPdfImport } 
 import { mountOrders, startOrderWatch, reloadOrders, isOrderDirty, presetOrders, openOrder } from './orders.js';
 import { mountStats } from './stats.js';
 import { mountDashboard, refreshDashboard } from './dashboard.js';
+import { initPush } from './push.js';
+import { syncBg } from './bgcheck.js';
+import { openNotifications, openNotifySettings, refreshBell } from './notify.js';
 import { openStudio } from './photo.js';
 
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.1.0';
 const root = $('#app');
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -87,6 +90,7 @@ function viewMain() {
   const appbar = h('header', { class: 'appbar' },
     h('div', { class: 'brandmark', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
     h('div', { class: 'ttl' }, h('b', {}, S.site.name || 'Sungold'), h('small', { id: 'sub' }, TITLES[S.tab] || '')),
+    h('button', { class: 'iconbtn light bell', type: 'button', 'data-bell': '', onclick: () => openNotifications(notifyCtx()), 'aria-label': 'اعلان‌ها' }, icon('bell')),
     h('button', { class: 'iconbtn light', type: 'button', onclick: openSettings, 'aria-label': 'تنظیمات اتصال' }, icon('gear')));
 
   frame = h('iframe', { id: 'pvframe', title: 'پیش‌نمایش سایت', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups', referrerpolicy: 'no-referrer' });
@@ -116,7 +120,7 @@ function viewMain() {
     h('div', { class: 'bar', id: 'bar' }), dockNav());
   drawGroups(); renderForm(); updateBar();
   if (fullTab(S.tab)) setTab(S.tab); else if (wide()) schedulePreview(true);
-  watchOrders();
+  watchOrders(); startNotify();
 }
 
 /* ---------- تب‌های اصلی: ظاهر قالب | محصولات ---------- */
@@ -142,6 +146,7 @@ function openMore() {
         tab('look', 'palette', 'ظاهر فروشگاه', 'رنگ، فونت، هدر، فوتر و منوها'),
         tab('banners', 'image', 'بنرها', 'اسلایدر و بنرهای صفحه‌ی اصلی'),
         tab('stats', 'chart', 'آمار بازدید', 'بازدید، سبد خرید و منابع ورود'),
+        row({ 'data-notify-settings': '' }, 'bell', 'تنظیمات اعلان', 'اعلان لحظه‌ای روی گوشی و Firebase', () => { close(); openNotifySettings(notifyCtx()); }),
         row({ 'data-settings': '' }, 'gear', 'اتصال و ابزارها', S.conn.site.replace(/^https?:\/\//, ''), () => { close(); openSettings(); }))));
   document.addEventListener('keydown', esc);
   document.body.append(sheet);
@@ -160,6 +165,26 @@ function syncTabs() {
 }
 const fullTab = (t) => t === 'home' || t === 'products' || t === 'orders' || t === 'stats';
 const dashCtx = () => ({ ...prodCtx(), go: navigate });
+/* ---- اعلان‌ها: مرکز اعلان داخل اپ + Push (Firebase) ---- */
+const notifyCtx = () => ({ ...prodCtx(), conn: S.conn, go: navigate, open: openTarget });
+function openTarget(ref) {
+  if (ref && ref.tab === 'orders') navigate('orders', { id: ref.id });
+  else if (ref && ref.tab === 'products') navigate('products');
+  else if (ref && ref.tab === 'reviews') {
+    toast('مدیریت دیدگاه‌ها فعلاً در پیشخوان وردپرس باز می‌شود.');
+    window.open(S.conn.site + '/wp-admin/edit-comments.php?comment_status=moderated', '_blank', 'noopener');
+  }
+}
+function pushOpen(d) { // کاربر روی اعلان سیستم زد
+  if (d && d.type === 'order' && d.id) navigate('orders', { id: +d.id });
+  else if (d && d.type === 'review') openTarget({ tab: 'reviews', id: +d.id });
+}
+function startNotify() {
+  if (S.site.woocommerce === false) return;
+  syncBg(S.conn);
+  refreshBell(notifyCtx());
+  initPush({ ...prodCtx(), onOpen: pushOpen, onReceive: () => { refreshBell(notifyCtx()); if (S.tab === 'orders') reloadOrders(); else if (S.tab === 'home') refreshDashboard(); } });
+}
 function setTab(t) {
   S.tab = t;
   if (t === 'banners') S.group = 'home';
@@ -317,7 +342,7 @@ function watchOrders() {
   if (S.site.woocommerce === false) return;
   S.stopWatch = startOrderWatch((route, opts) => call(S.conn, route, opts), {
     onCount: setOrderBadge,
-    onNew: (i) => { toast(i && i.request ? 'درخواست خرید جدید رسید' : 'سفارش جدید رسید', 'ok'); if (S.tab === 'orders') reloadOrders(); else if (S.tab === 'home') refreshDashboard(); },
+    onNew: (i) => { toast(i && i.request ? 'درخواست خرید جدید رسید' : 'سفارش جدید رسید', 'ok'); refreshBell(notifyCtx()); if (S.tab === 'orders') reloadOrders(); else if (S.tab === 'home') refreshDashboard(); },
   });
 }
 

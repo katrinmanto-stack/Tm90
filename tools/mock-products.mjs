@@ -67,6 +67,12 @@ export function productsApi({ media, port }) {
 
   return (route, method, inp, q) => {
     if (route === '/bazar/v1/products/meta') return { code: 200, obj: { categories: cats, seo: { driver: 'native', label: 'سئوی داخلی قالب', writable: true, noindex: true }, currency: 'تومان', site: { name: 'Sungold store', url: `http://localhost:${port}/` } } };
+    if (route === '/bazar/v1/products/sku-check' && method === 'POST') {
+      const skus = Array.isArray(inp && inp.skus) ? inp.skus : [];
+      if (skus.length > 500) return err('bazar_bad_request', 'در هر بار حداکثر ۵۰۰ SKU.');
+      const existing = {}; for (const s of skus) { const p = db.find((x) => x.sku && x.sku === String(s).trim()); if (p) existing[s] = p.id; }
+      return { code: 200, obj: { existing } };
+    }
     if (route === '/bazar/v1/products' && method === 'GET') {
       let list = [...db].reverse();
       const st = q.get('status'); if (st === 'publish' || st === 'draft') list = list.filter((p) => p.status === st);

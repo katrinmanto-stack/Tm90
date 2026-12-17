@@ -1,12 +1,12 @@
 <?php
 if (!defined('ABSPATH')) exit;
-define('BAZAR_V', '4.22.0');
+define('BAZAR_V', '4.34.0');
 
 /*
  * ماژول‌های تنظیمات (inc/): هر کدام جداگانه و امن بارگذاری می‌شوند؛
  * اگر یکی خطا داشت (مثلاً سینتکس)، قالب با تنظیمات پیش‌فرض کار می‌کند و سایت سفید نمی‌شود.
  */
-foreach (array('settings', 'rest', 'customizer', 'extras', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges', 'customers', 'coupons', 'reviews', 'catalog', 'feed') as $bz_part) {
+foreach (array('settings', 'rest', 'customizer', 'extras', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges', 'customers', 'coupons', 'reviews', 'catalog', 'feed', 'push', 'persuade', 'wheel', 'shopui', 'gold', 'checkout') as $bz_part) {
   $bz_file = get_template_directory() . '/inc/' . $bz_part . '.php';
   if (!is_readable($bz_file)) continue;
   try {

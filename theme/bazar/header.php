@@ -31,6 +31,7 @@
       <button type="submit" aria-label="جستجو"><?php echo bazar_icon('search'); ?></button>
     </form>
     <div class="hd-act">
+      <?php if (function_exists('bazar_gold_theme_button')) bazar_gold_theme_button(); ?>
       <a class="ico" href="<?php echo esc_url(bazar_account_url()); ?>" aria-label="حساب کاربری"><?php echo bazar_icon('user'); ?></a>
       <?php if (function_exists('bazar_lists_button')) bazar_lists_button(); ?>
       <button class="ico" data-open="#drawer-cart" aria-label="سبد خرید"><?php echo bazar_icon('bag'); ?><?php echo bazar_cart_badge(); ?></button>

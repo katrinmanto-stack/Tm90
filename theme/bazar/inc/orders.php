@@ -197,6 +197,8 @@ function bazar_ord_present_full($o) {
     'phone' => (string) $o->get_billing_phone(),
     'email' => (string) $o->get_billing_email(),
     'whatsapp' => (string) $o->get_meta('_billing_whatsapp'),
+    'pay_channel' => function_exists('bazar_pay_channel') ? bazar_pay_channel($o) : '',
+    'pay_link' => function_exists('bazar_pay_link') ? bazar_pay_link($o) : '',
     'user_id' => (int) $o->get_customer_id(),
   );
   $row['billing_address']  = $bill_addr;

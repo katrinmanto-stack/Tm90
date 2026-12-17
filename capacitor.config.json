@@ -13,6 +13,14 @@
   "plugins": {
     "CapacitorHttp": {
       "enabled": true
+    },
+    "BackgroundRunner": {
+      "label": "store.sungold.admin.check",
+      "src": "runners/check.js",
+      "event": "checkFeed",
+      "repeat": true,
+      "interval": 15,
+      "autoStart": true
     }
   }
 }

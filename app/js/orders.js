@@ -268,7 +268,8 @@ function renderDetail() {
       h('div', { class: 'btnrow' },
         h('button', { type: 'button', class: 'btn sm ghost', onclick: () => copyText(o.shipping_address, 'آدرس') }, icon('copy', 18), 'کپی آدرس'),
         o.postcode ? h('button', { type: 'button', class: 'btn sm ghost', onclick: () => copyText(LAT(o.postcode), 'کد پستی') }, icon('copy', 18), 'کپی کد پستی ' + o.postcode) : null)) : null,
-    o.customer_note ? h('div', { class: 'msg warn cnote' }, h('b', {}, 'یادداشت مشتری: '), o.customer_note) : null);
+    o.customer_note ? h('div', { class: 'msg warn cnote' }, h('b', {}, 'یادداشت مشتری: '), o.customer_note) : null,
+    ci.pay_channel ? payBox(ci, o, wa) : null);
 
   /* --- یادداشت‌ها --- */
   const nt = h('textarea', { class: 'in', rows: 3, maxlength: 1000, placeholder: 'یادداشت جدید…', 'aria-label': 'یادداشت جدید' }); nt.value = D.noteText;
@@ -376,4 +377,15 @@ function addNote() {
   if (!text) { C.toast('متن یادداشت را بنویسید.', 'bad'); return; }
   if (D.noteCustomer && !confirm('این یادداشت برای مشتری ایمیل می‌شود. ارسال شود؟')) return;
   return act(`/bazar/v1/orders/${D.id}/notes`, { note: text, customer: !!D.noteCustomer }, 'یادداشت افزوده شد');
+}
+
+/* درخواست خرید: ارسال لینک پرداخت از کانالی که مشتری انتخاب کرده */
+function payBox(ci, o, wa) {
+  if (!ci.pay_link) return h('div', { class: 'msg warn' }, `کانال مشتری: ${ci.pay_channel}. پس از بررسی موجودی، وضعیت را «در انتظار پرداخت» کنید.`);
+  const text = `سلام، سفارش شما تأیید شد. لینک پرداخت: ${ci.pay_link}`, q = encodeURIComponent(text);
+  return h('div', { class: 'msg warn' }, h('b', {}, `ارسال لینک پرداخت (${ci.pay_channel})`),
+    h('div', { class: 'btnrow' },
+      wa ? h('a', { class: 'btn sm', href: `${wa}?text=${q}`, target: '_blank', rel: 'noopener' }, 'واتس‌اپ') : null,
+      ci.phone ? h('a', { class: 'btn sm', href: `sms:${String(ci.phone).replace(/[^0-9+]/g, '')}?body=${q}` }, 'پیامک') : null,
+      h('button', { type: 'button', class: 'btn sm ghost', onclick: () => copyText(text, 'پیام') }, 'کپی (برای بله)')));
 }

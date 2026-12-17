@@ -350,3 +350,26 @@ body.studio-open .dock{display:none}
 .dchart{direction:ltr}
 
 .dash{max-width:620px;margin-inline:auto}
+
+/* --- مرکز اعلان --- */
+.iconbtn.bell{position:relative}
+.bellbadge{position:absolute;top:-3px;inset-inline-start:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid var(--bg)}
+.appbar .iconbtn+.iconbtn{margin-inline-start:-4px}
+.ncday{padding:6px 4px;color:var(--mut);font-size:12.5px;font-weight:700}
+.drow.unread .mt b{font-weight:800}
+.ncdot{width:9px;height:9px;border-radius:50%;background:var(--gold);flex:none}
+.sheet-c{max-height:min(86vh,720px);overflow:auto}
+
+/* عنوان اعلان‌ها تا دو خط شکسته شود (بریدن با «…» فقط برای متن بسیار طولانی) */
+[data-nc-list] .drow .mt b,[data-nc-list] .drow .mt small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sheet-h{gap:8px}
+.sheet-h .dlink{padding:6px 8px;white-space:nowrap}
+
+/* تنظیمات اعلان: دکمه‌ها زیر هم و تمام‌عرض */
+[data-ns-device] .btn,[data-ns-bg] .btn,[data-ns-site] .btn{display:flex;width:100%;justify-content:center;margin-top:10px}
+[data-ns-bg],[data-ns-site]{margin-top:18px}
+
+/* ورود از PDF */
+.import-image img{max-width:110px;max-height:110px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px}
+.import-row{content-visibility:auto;contain-intrinsic-block-size:auto 760px}
+.import-bar{flex-wrap:wrap;gap:8px;margin:6px 0 12px}
