@@ -29,8 +29,68 @@ jobs:
       - name: Install Capacitor
         run: npm install --no-audit --no-fund
 
+      - name: Verify Background Runner AAR
+        run: |
+          AAR="node_modules/@capacitor/background-runner/android/src/main/libs/android-js-engine-release.aar"
+
+          if [ ! -f "$AAR" ]; then
+            echo "::error::Background Runner AAR not found!"
+            echo "Checking installed package:"
+            ls -R node_modules/@capacitor/background-runner/android/
+            exit 1
+          fi
+
+          echo "Background Runner AAR found successfully."
+
       - name: Create Android project from ./app
         run: npx cap add android
+
+      - name: Configure Background Runner Repository
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+
+          marker = "dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'"
+
+          addition = "dirs '../../node_modules/@capacitor/background-runner/android/src/main/libs', 'libs'"
+
+          if addition not in s:
+              if marker not in s:
+                  raise SystemExit("ERROR: Gradle repository block not found!")
+
+              s = s.replace(
+                  marker,
+                  marker + "\n        " + addition,
+                  1
+              )
+
+              p.write_text(s)
+
+          print("Background Runner repository configured.")
+
+          PY
+
+          echo "Checking Gradle configuration:"
+          grep -n "background-runner/android/src/main/libs" android/app/build.gradle
+
+      - name: Firebase (اعلان لحظه‌ای)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+
+            python3 -c "import json; j=json.load(open('android/app/google-services.json')); assert any(c['client_info']['android_client_info']['package_name']=='store.sungold.admin' for c in j['client']), 'Firebase package name mismatch'; print('Firebase:', j['project_info']['project_id'])"
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON is not configured."
+          fi
+
+          if ! grep -q POST_NOTIFICATIONS android/app/src/main/AndroidManifest.xml; then
+            sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          fi
 
       - name: Generate icons and splash from ./assets
         run: npx capacitor-assets generate --android
