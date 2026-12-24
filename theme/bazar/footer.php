@@ -15,7 +15,15 @@
 </footer>
 <?php if (bazar_on('tabbar_on')) : ?>
 <?php $bz_acct = function_exists('is_account_page') && is_account_page(); ?>
-<?php if (bazar_opt('tabbar_style') === 'notch') : ?>
+<?php if (bazar_opt('studio_style') === 'sunrise') : ?>
+<nav class="tabbar sun-bar" aria-label="ناوبری سریع">
+  <a href="<?php echo esc_url(home_url('/')); ?>" aria-label="خانه"<?php if(is_front_page()) echo ' aria-current="page"'; ?>><?php echo bazar_icon('home'); ?></a>
+  <button type="button" data-sun-search aria-label="جستجوی محصولات"><?php echo bazar_icon('search'); ?></button>
+  <button type="button" data-open="#drawer-cart" aria-label="سبد خرید"><span class="tb-ic"><?php echo bazar_icon('bag').bazar_cart_badge(); ?></span></button>
+  <button type="button" data-open="#drawer-menu" aria-label="منو و دسته‌ها"><?php echo bazar_icon('grid'); ?></button>
+  <a href="<?php echo esc_url(bazar_account_url()); ?>" aria-label="حساب من"<?php if($bz_acct) echo ' aria-current="page"'; ?>><?php echo bazar_icon('user'); ?></a>
+</nav>
+<?php elseif (bazar_opt('tabbar_style') === 'notch') : ?>
 <nav class="tabbar is-notch" aria-label="ناوبری سریع">
   <a href="<?php echo esc_url(home_url('/')); ?>"<?php echo is_front_page() ? ' aria-current="page"' : ''; ?>><?php echo bazar_icon('home'); ?><?php echo esc_html(bazar_or('tab_home', 'خانه')); ?></a>
   <a href="<?php echo esc_url(function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/')); ?>"<?php echo (function_exists('is_shop') && is_shop()) ? ' aria-current="page"' : ''; ?>><?php echo bazar_icon('bag'); ?><?php echo esc_html(bazar_or('tab_shop', 'فروشگاه')); ?></a>

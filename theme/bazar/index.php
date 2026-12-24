@@ -1,5 +1,5 @@
 <?php get_header(); ?>
-<main class="wrap content">
+<main id="bz-main" tabindex="-1" class="wrap content">
 <?php if (!is_singular()) : ?><h1 class="sr-only"><?php echo esc_html(wp_get_document_title()); ?></h1><?php endif; ?>
 <?php if (have_posts()) : while (have_posts()) : the_post(); ?>
   <article class="post-card">

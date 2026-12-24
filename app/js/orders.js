@@ -1,4 +1,5 @@
 // تب «سفارشات»: فهرست با فیلتر وضعیت و جستجو، آمار، جزئیات، تغییر وضعیت، کد رهگیری و یادداشت.
+import { dispatchSms, paper } from './management.js';
 import { h, debounce } from './dom.js';
 import { icon } from './icons.js';
 
@@ -259,6 +260,9 @@ function renderDetail() {
   const ci = o.customer_info || {};
   const wa = waLink(ci.whatsapp || ci.phone); // اگر مشتری شماره‌ی واتس‌اپ داده همان، وگرنه شماره‌ی تماس
   const acts = h('div', { class: 'btnrow' },
+    h('button',{type:'button',class:'btn sm',onclick:()=>paper(C,o,false)},'صورتحساب'),
+    h('button',{type:'button',class:'btn sm',onclick:()=>paper(C,o,true)},'لیبل ارسال'),
+    ci.phone ? h('button',{type:'button',class:'btn sm',onclick:()=>dispatchSms(C,o.id)},'پیامک رهگیری'):null,
     ci.phone ? h('a', { class: 'btn sm', href: 'tel:' + telDigits(ci.phone) }, icon('call', 18), 'تماس') : null,
     wa ? h('a', { class: 'btn sm', href: wa, target: '_blank', rel: 'noopener' }, icon('chat', 18), 'واتس‌اپ') : null,
     isEmail(ci.email) ? h('a', { class: 'btn sm ghost', href: 'mailto:' + ci.email }, 'ایمیل') : null);

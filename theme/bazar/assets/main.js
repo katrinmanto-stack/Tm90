@@ -10,11 +10,26 @@
     var prev = d.activeElement; closeAll(); last = prev; t.classList.add('open'); t.setAttribute('aria-hidden', 'false'); b.classList.add('has-drawer');
     var f = t.querySelector('button,a'); if (f) f.focus();
   }
+  async function loadTab(p){
+    if(!p.dataset.sg81Tab||p.hasAttribute('aria-busy'))return;
+    p.setAttribute('aria-busy','true');p.textContent='در حال دریافت محصولات…';
+    try{
+      var url=new URL(p.dataset.url,location.href);
+      url.searchParams.set('action','sg81_tab');url.searchParams.set('tab',p.dataset.sg81Tab);
+      var res=await fetch(url,{cache:'no-store'}),value=await res.json();
+      if(!res.ok||!value.success||typeof value.data.html!=='string')throw Error();
+      p.innerHTML=value.data.html;delete p.dataset.sg81Tab;
+      d.dispatchEvent(new Event('sg81cards'));
+    }catch(e){
+      var retry=d.createElement('button');retry.type='button';retry.textContent='تلاش دوباره';
+      retry.onclick=function(){loadTab(p)};p.textContent='دریافت محصولات انجام نشد. ';p.appendChild(retry);
+    }finally{p.removeAttribute('aria-busy')}
+  }
   function selectTab(btn) {
     var bar = btn.parentNode;
     bar.querySelectorAll('[role=tab]').forEach(function (t) {
       var on = t === btn; t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1;
-      var p = d.getElementById(t.getAttribute('aria-controls')); if (p) p.hidden = !on;
+      var p = d.getElementById(t.getAttribute('aria-controls')); if (p) {p.hidden = !on;if(on)loadTab(p);}
     });
   }
   d.addEventListener('click', function (e) {
@@ -35,7 +50,11 @@
     if (e.key === 'Escape') { closeAll(); return; }
     var dr = d.querySelector('.drawer.open');
     if (e.key === 'Tab' && dr) {
-      var f = dr.querySelectorAll('a[href],button:not([disabled]),input,select,textarea'); if (!f.length) return;
+      var f = dr.querySelectorAll('a[href],button:not([disabled]),input,select,textarea');
+      if (b.classList.contains('sg-style-sunrise')) {
+        f = Array.from(dr.querySelectorAll('summary,a[href],button:not([disabled]),input,select,textarea')).filter(function (node) {return node.getClientRects().length;});
+      }
+      if (!f.length) return;
       var first = f[0], end = f[f.length - 1];
       if (e.shiftKey && d.activeElement === first) { e.preventDefault(); end.focus(); }
       else if (!e.shiftKey && d.activeElement === end) { e.preventDefault(); first.focus(); }
@@ -119,46 +138,13 @@ document.querySelectorAll('[data-cd-end]').forEach(function (box) {
   tick();
 });
 
-/* گردونه‌ی شانس */
-(function () {
-  var fab = document.querySelector('.bz-wfab'), m = document.querySelector('.bz-wm');
-  if (!fab || !m) return;
-  var form = m.querySelector('.bz-wform'), msg = m.querySelector('.bz-wmsg'), rot = m.querySelector('.bz-wrot'), key = 'bz_wheel_win';
-  function show(w) {
-    form.hidden = true;
-    msg.textContent = 'جایزه‌ی شما: ' + w.label + ' | کد: ' + w.code;
-    var a = document.createElement('a'), cart = m.getAttribute('data-cart');
-    a.className = 'btn'; a.textContent = 'اعمال در سبد خرید';
-    a.href = cart + (cart.indexOf('?') < 0 ? '?' : '&') + 'bz_coupon=' + encodeURIComponent(w.code);
-    msg.append(document.createElement('br'), a);
-  }
-  try { var s = JSON.parse(localStorage.getItem(key)); if (s && s.expires * 1000 > Date.now()) show(s); } catch (e) {}
-  fab.onclick = function () { m.showModal(); };
-  form.onsubmit = function (e) {
-    e.preventDefault();
-    var b = form.querySelector('button'); b.disabled = true; msg.textContent = '';
-    fetch(m.getAttribute('data-spin'), { method: 'POST', body: new FormData(form) })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.message); return d; }); })
-      .then(function (d) {
-        form.hidden = true;
-        rot.style.transform = 'rotate(' + (1800 - d.index * d.step) + 'deg)';
-        setTimeout(function () {
-          if (!d.code) { msg.textContent = 'این بار جایزه‌ای نبود.'; return; }
-          try { localStorage.setItem(key, JSON.stringify(d)); } catch (e) {}
-          show(d);
-        }, 4000);
-      })
-      .catch(function (err) { b.disabled = false; msg.textContent = err.message || 'خطا در اتصال'; });
-  };
-})();
-
 /* جستجوی زنده و نمای سریع */
 (function () {
   var ui = document.getElementById('bz-ui');
   if (!ui) return;
   var rest = ui.getAttribute('data-rest'), qv = ui.querySelector('dialog'), body = qv.querySelector('div');
-  function api(path, q) {
-    return fetch(rest + path + (rest.indexOf('?') < 0 ? '?' : '&') + q).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+  function api(path, q, signal) {
+    return fetch(rest + path + (rest.indexOf('?') < 0 ? '?' : '&') + q, {signal:signal}).then(function (r) { if (!r.ok) throw 0; return r.json(); });
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-qv]');
@@ -169,14 +155,15 @@ document.querySelectorAll('[data-cd-end]').forEach(function (box) {
   });
   if (ui.getAttribute('data-live') !== '1') return;
   document.querySelectorAll('form.search').forEach(function (f) {
-    var inp = f.querySelector('input[type=search]'), box = document.createElement('div'), t, n = 0;
+    var inp = f.querySelector('input[type=search]'), box = document.createElement('div'), t, controller, n = 0;
     box.className = 'bz-sdrop'; box.hidden = true; f.appendChild(box); inp.setAttribute('autocomplete', 'off');
     inp.addEventListener('input', function () {
       clearTimeout(t);
+      if(controller)controller.abort();
       var q = inp.value.trim(), id = ++n;
       if (q.length < 2) { box.hidden = true; return; }
       t = setTimeout(function () {
-        api('live-search', 'q=' + encodeURIComponent(q)).then(function (d) { if (id === n) { box.innerHTML = d.html; box.hidden = false; } }).catch(function () {});
+        controller=window.AbortController?new AbortController():null;api('live-search', 'q=' + encodeURIComponent(q),controller?.signal).then(function (d) { if (id === n) { box.innerHTML = d.html; box.hidden = false; } }).catch(function () {});
       }, 300);
     });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.hidden = true; });

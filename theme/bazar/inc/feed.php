@@ -26,7 +26,7 @@ function bazar_feed_can() {
 }
 
 function bazar_feed_low_threshold() {
-  return max(0, (int) get_option('woocommerce_notify_low_stock_amount', 2));
+  return (int)sg91_config()['threshold'];
 }
 
 /** تعداد محصولات با شرط متا؛ فقط found_posts خوانده می‌شود. */
@@ -90,15 +90,15 @@ function bazar_feed_fmt_money($v) {
 
 function bazar_feed_orders(&$items) {
   $labels = wc_get_order_statuses();
-  $orders = wc_get_orders(array('limit' => 15, 'orderby' => 'date', 'order' => 'DESC', 'status' => array_keys($labels)));
+  $orders = wc_get_orders(array('limit' => 15, 'orderby' => 'modified', 'order' => 'DESC', 'status' => array_keys($labels)));
   foreach ((array) $orders as $o) {
     if (!($o instanceof WC_Order)) continue;
-    $d = $o->get_date_created();
+    $d = $o->get_date_modified()?:$o->get_date_created();
     if (!$d) continue;
     $st = $o->get_status();
     $name = trim($o->get_billing_first_name() . ' ' . $o->get_billing_last_name());
     $items[] = array(
-      'id'    => 'o-' . $o->get_id(),
+      'id'    => 'o-' . $o->get_id().'-'.$st,
       'type'  => 'order',
       'ts'    => (int) $d->getTimestamp(),
       'title' => 'سفارش ' . $o->get_order_number() . ($name !== '' ? ' · ' . $name : ''),
@@ -139,7 +139,7 @@ function bazar_feed_stock(&$items) {
     ));
     foreach ($q->posts as $post) {
       $items[] = array(
-        'id'    => 's-' . (int) $post->ID . '-' . ($g['label'] === 'ناموجود شد' ? 'o' : 'l'),
+        'id'    => get_post_meta($post->ID,'_sg91_event',true)?:('s-' . (int) $post->ID . '-' . ($g['label'] === 'ناموجود شد' ? 'o' : 'l')),
         'type'  => 'stock',
         'ts'    => (int) strtotime($post->post_modified_gmt . ' UTC'),
         'title' => $g['label'] . ': ' . html_entity_decode(wp_strip_all_tags($post->post_title), ENT_QUOTES, 'UTF-8'),
@@ -158,6 +158,13 @@ function bazar_feed_rest_feed($req) {
   bazar_feed_orders($items);
   bazar_feed_reviews($items);
   bazar_feed_stock($items);
+  sg91_feed($items);
+  $config=sg91_config();$quiet=sg91_quiet($config,wp_date('H:i'));$types=bazar_push_types();
+  foreach($items as &$row){
+    $row['notify']=!empty($types[$row['type']])&&$row['level']!=='info'&&!$quiet
+        &&!sg91_quiet($config,wp_date('H:i',$row['ts']));
+  }
+  unset($row);
   usort($items, function ($a, $b) { return $b['ts'] - $a['ts']; });
-  return rest_ensure_response(array('items' => array_slice($items, 0, $limit), 'now' => time()));
+  return rest_ensure_response(array('items' => array_slice($items, 0, $limit), 'now' => time(),'protocol'=>92,'sound'=>$config['sound']));
 }

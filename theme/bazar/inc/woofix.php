@@ -123,7 +123,7 @@ function bazar_woofix_assets() {
   // پرداخت مرحله‌ای: فقط روی خود صفحه‌ی پرداخت (نه «پرداخت سفارش» و «سفارش دریافت شد»)
   $own = function_exists('is_checkout') && is_checkout()
     && !(function_exists('is_wc_endpoint_url') && (is_wc_endpoint_url('order-pay') || is_wc_endpoint_url('order-received')));
-  if ($own && function_exists('bazar_value') && (bool) bazar_value('co_steps')) {
+  if ($own && function_exists('bazar_value') && (bool) bazar_value('co_steps') && !sg81_compact_checkout()) {
     wp_enqueue_script('bazar-checkout-steps', get_template_directory_uri() . '/assets/checkout-steps.js', array('jquery'), BAZAR_V, true);
   }
 }

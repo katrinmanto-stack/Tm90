@@ -35,7 +35,7 @@ export async function enableBg(conn) {
 
 export async function disableBg() {
   save({ ...load(), enabled: false, lastSeen: '' });
-  if (bgSupported()) { try { await send('clearCreds'); } catch { /* مهم نیست */ } }
+  if (bgSupported()) { try { await send('clearCreds'); } catch {return {ok:false,message:'توقف بررسی دوره‌ای تأیید نشد.'}} }
   return { ok: true, message: 'بررسی پس‌زمینه خاموش شد.' };
 }
 
@@ -53,3 +53,5 @@ export async function bgMarkSeen(ids) {
   if (st.lastSeen === sig) return;
   try { await send('markSeen', { ids }); save({ ...st, lastSeen: sig }); } catch { /* ignore */ }
 }
+
+export const localTest91=()=>send('test91',{});

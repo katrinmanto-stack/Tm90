@@ -204,6 +204,6 @@
     }
   });
 
-  w.addEventListener('storage', sync);
+  w.addEventListener('storage', sync);d.addEventListener('sg81cards',sync);
   sync();
 })();

@@ -24,7 +24,7 @@
   /* توضیحات بلند روی موبایل کوتاه می‌شود با «نمایش بیشتر» */
   var panel = d.querySelector('.woocommerce-Tabs-panel--description, #tab-description'), LIMIT = 260;
   function clampDescription() {
-    if (!panel || panel.getAttribute('data-bz-more') || !window.matchMedia || !window.matchMedia('(max-width: 860px)').matches) return;
+    if (d.body.classList.contains("sg-style-sunrise") || !panel || panel.getAttribute('data-bz-more') || !window.matchMedia || !window.matchMedia('(max-width: 860px)').matches) return;
     if (panel.scrollHeight <= LIMIT + 80) return; // کوتاه است (یا تب پنهان است؛ بعد از باز شدن تب دوباره بررسی می‌شود)
     panel.setAttribute('data-bz-more', '1'); panel.classList.add('pdp-more'); panel.style.maxHeight = LIMIT + 'px';
     var btn = d.createElement('button');

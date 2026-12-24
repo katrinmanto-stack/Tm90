@@ -210,35 +210,39 @@ function bazar_stats_assets() {
 /* ------------------------------------------------------------- گزارش */
 
 /** سفارش‌های بازه به تفکیک روز: [day => [placed, paid, revenue]] (کش ۵ دقیقه‌ای) */
-function bazar_stats_orders($from, $to) {
-  if (!function_exists('wc_get_orders')) return array();
-  $ck = 'bzs_o_' . md5($from . $to);
-  $c = get_transient($ck);
-  if (is_array($c)) return $c;
-  $tz = wp_timezone();
-  $a = new DateTime($from . ' 00:00:00', $tz);
-  $b = new DateTime($to . ' 23:59:59', $tz);
-  $orders = wc_get_orders(array(
-    'limit' => 3000, 'orderby' => 'date', 'order' => 'DESC',
-    'date_created' => $a->getTimestamp() . '...' . $b->getTimestamp(),
-    'status' => array_keys(wc_get_order_statuses()),
-  ));
-  $out = array();
-  foreach ((array) $orders as $o) {
-    if (!($o instanceof WC_Order)) continue;
-    $d = $o->get_date_created();
-    if (!$d) continue;
-    $day = $d->date('Y-m-d');
-    if (!isset($out[$day])) $out[$day] = array('placed' => 0, 'paid' => 0, 'revenue' => 0);
-    $st = $o->get_status();
-    if (in_array($st, array('cancelled', 'failed', 'refunded', 'trash', 'checkout-draft'), true)) continue;
-    $out[$day]['placed']++;
-    if (in_array($st, array('processing', 'completed', 'on-hold'), true)) {
-      $out[$day]['paid']++;
-      $out[$day]['revenue'] += (float) $o->get_total();
+function sg81_order_net($o){
+  if($o->get_currency()!==get_woocommerce_currency()||!in_array($o->get_status(),['processing','completed','refunded'],true))return null;
+  if($o->get_status()==='refunded')return 0.0;
+  return max(0,(float)$o->get_total()-(float)$o->get_total_refunded());
+}
+function sg81_refresh_sales(){
+  update_option('sg81_sales_version',wp_generate_uuid4(),false);
+}
+foreach(['woocommerce_update_order','woocommerce_new_order','woocommerce_delete_order','woocommerce_trash_order','woocommerce_untrash_order','woocommerce_order_refunded','woocommerce_refund_deleted','woocommerce_order_status_changed'] as $hook)
+  add_action($hook,'sg81_refresh_sales',99,0);
+function bazar_stats_orders($from,$to){
+  if(!function_exists('wc_get_orders'))return [];
+  $key='sg81_daily_'.md5(implode('|',[$from,$to,get_woocommerce_currency(),wp_timezone_string(),get_option('sg81_sales_version','0')]));
+  $cached=get_transient($key);
+  if(is_array($cached))return $cached;
+  $a=new DateTimeImmutable($from.' 00:00:00',wp_timezone());
+  $b=new DateTimeImmutable($to.' 23:59:59',wp_timezone());
+  $out=[];
+  for($page=1;;$page++){
+    $orders=wc_get_orders(['type'=>'shop_order','status'=>array_keys(wc_get_order_statuses()),
+      'limit'=>100,'page'=>$page,'orderby'=>'ID','order'=>'DESC',
+      'date_created'=>$a->getTimestamp().'...'.$b->getTimestamp()]);
+    foreach($orders as $o){
+      if(!$o->get_date_created()||$o->get_currency()!==get_woocommerce_currency()||in_array($o->get_status(),['cancelled','failed','refunded','trash','checkout-draft'],true))continue;
+      $day=wp_date('Y-m-d',$o->get_date_created()->getTimestamp());
+      if(!isset($out[$day]))$out[$day]=['placed'=>0,'paid'=>0,'revenue'=>0];
+      $out[$day]['placed']++;
+      $net=sg81_order_net($o);
+      if($net!==null){$out[$day]['paid']++;$out[$day]['revenue']+=$net;}
     }
+    if(count($orders)<100)break;
   }
-  set_transient($ck, $out, 5 * MINUTE_IN_SECONDS);
+  set_transient($key,$out,60);
   return $out;
 }
 
@@ -255,7 +259,7 @@ function bazar_stats_sum($daily, $orders, $days) {
     foreach ($map as $out => $k) if (isset($daily[$d][$k])) $t[$out] += (int) $daily[$d][$k];
     if (isset($orders[$d])) { $t['placed'] += $orders[$d]['placed']; $t['paid'] += $orders[$d]['paid']; $t['revenue'] += $orders[$d]['revenue']; }
   }
-  $t['revenue'] = round($t['revenue']);
+  $t['revenue'] = round($t['revenue'],2);
   return $t;
 }
 
@@ -318,7 +322,7 @@ function bazar_stats_report($req) {
       'd' => $d,
       'views'    => isset($daily[$d]['views']) ? (int) $daily[$d]['views'] : 0,
       'visitors' => isset($daily[$d]['visitors']) ? (int) $daily[$d]['visitors'] : 0,
-      'placed'   => (int) $o['placed'], 'paid' => (int) $o['paid'], 'revenue' => (int) round($o['revenue']),
+      'placed'   => (int) $o['placed'], 'paid' => (int) $o['paid'], 'revenue' => round($o['revenue'],2),
     );
   }
   $t = $out['totals'];

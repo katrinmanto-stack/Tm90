@@ -42,6 +42,10 @@ function bazar_rest_can() {
 /** مقدار یک فیلد به شکل مناسب JSON (تصویرها با آدرس پیش‌نمایش). */
 function bazar_present($f, $v) {
   $v = bazar_clean($f, $v);
+  if (isset($f['type']) && $f['type'] === 'studio') {
+    foreach ($v as $i=>$b) $v[$i]['photoUrl']=$b['photo'] ? (wp_get_attachment_image_url($b['photo'],'medium') ?: '') : '';
+    return $v;
+  }
   if (isset($f['type']) && $f['type'] === 'image') {
     $id  = (int) $v;
     $url = $id ? wp_get_attachment_image_url($id, 'medium') : '';
@@ -73,7 +77,7 @@ function bazar_rest_ping() {
     'theme'         => 'bazar',
     'version'       => defined('BAZAR_V') ? BAZAR_V : '',
     'api'           => 1,
-    'features'      => array('settings', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges'),
+    'features'      => array('settings_expected', 'settings', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges'),
     'https'         => is_ssl(),
     'woocommerce'   => class_exists('WooCommerce'),
     'app_passwords' => function_exists('wp_is_application_passwords_available') ? wp_is_application_passwords_available() : false,
@@ -118,6 +122,25 @@ function bazar_rest_save($req) {
   $res     = bazar_clean_map($in);
   $clean   = $res[0];
   $unknown = $res[1];
+  if (isset($clean['wheel_prizes']) && count(bazar_wheel_prizes($clean['wheel_prizes']))<2)
+    return sg93_error('جدول جایزه‌ها باید بین دو تا هشت ردیف معتبر و غیرتکراری داشته باشد.');
+  // Older clients omit expected. Check the entire batch before writing.
+  $expected = $req->get_param('expected');
+  if ($expected !== null) {
+    $current = bazar_rest_values();
+    $conflicts = array();
+    foreach ($clean as $key => $value) {
+      if (!is_array($expected) || !array_key_exists($key, $expected) ||
+          $expected[$key] !== $current[$key]) {
+        $conflicts[] = $key;
+      }
+    }
+    if ($conflicts) {
+      return new WP_Error('bazar_settings_conflict', 'بعضی تنظیمات در سایت تغییر کرده‌اند.',
+        array('status' => 409, 'keys' => $conflicts, 'values' => $current));
+    }
+  }
+  if (function_exists('bazar_snapshot') && !bazar_snapshot(count($clean))) return new WP_Error('history_error', 'ثبت نسخه پشتیبان ممکن نشد.', ['status'=>500]);
   bazar_save($clean);
 
   // اگر رنگی برای خوانایی تعدیل شد، به اپ خبر بده.
@@ -145,6 +168,7 @@ function bazar_rest_save($req) {
 }
 
 function bazar_rest_reset() {
+  if (function_exists('bazar_snapshot') && !bazar_snapshot(null)) return new WP_Error('history_error', 'ثبت نسخه پشتیبان ممکن نشد.', ['status'=>500]);
   bazar_reset_all();
   bazar_purge_caches();
   return rest_ensure_response(array('values' => bazar_rest_values(), 'palette' => bazar_palette()));

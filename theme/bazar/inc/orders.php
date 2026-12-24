@@ -244,40 +244,18 @@ function bazar_ord_rest_meta() {
   ));
 }
 
-function bazar_ord_rest_stats() {
-  $tz    = wp_timezone();
-  $today = (new DateTimeImmutable('now', $tz))->setTime(0, 0, 0);
-  $starts = array(
-    'today' => $today,
-    'week'  => $today->modify('-6 days'),
-    'month' => $today->modify('-29 days'),
-  );
-  $cap = 1500;
-  $orders = wc_get_orders(array(
-    'limit'        => $cap,
-    'status'       => array('wc-processing', 'wc-completed', 'wc-on-hold'),
-    'date_created' => '>=' . $starts['month']->getTimestamp(),
-    'orderby'      => 'date',
-    'order'        => 'DESC',
-  ));
-  $out = array(
-    'today' => array('count' => 0, 'revenue' => 0.0),
-    'week'  => array('count' => 0, 'revenue' => 0.0),
-    'month' => array('count' => 0, 'revenue' => 0.0),
-  );
-  foreach ($orders as $o) {
-    $ts  = bazar_ord_ts($o);
-    $net = (float) $o->get_total() - (float) $o->get_total_refunded();
-    foreach ($starts as $k => $st) {
-      if ($ts >= $st->getTimestamp()) {
-        $out[$k]['count']++;
-        $out[$k]['revenue'] += $net;
-      }
-    }
+function bazar_ord_rest_stats(){
+  $today=current_datetime()->setTime(0,0,0);
+  $start=$today->modify('-29 days')->format('Y-m-d');
+  $end=$today->format('Y-m-d');
+  $days=bazar_stats_days($start,$end);
+  $daily=bazar_stats_orders($start,$end);
+  $out=['series'=>[],'truncated'=>false,'currency'=>html_entity_decode(get_woocommerce_currency_symbol(),ENT_QUOTES,'UTF-8')];
+  foreach($days as $day)$out['series'][]=['d'=>$day,'revenue'=>round($daily[$day]['revenue']??0,2)];
+  foreach(['today'=>1,'week'=>7,'month'=>30] as $k=>$n){
+    $sum=bazar_stats_sum([],$daily,array_slice($days,-$n));
+    $out[$k]=['count'=>$sum['paid'],'revenue'=>$sum['revenue']];
   }
-  foreach ($out as $k => $v) $out[$k]['revenue'] = round($v['revenue'], 2);
-  $out['truncated'] = count($orders) >= $cap;
-  $out['currency']  = html_entity_decode(get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8');
   return rest_ensure_response($out);
 }
 

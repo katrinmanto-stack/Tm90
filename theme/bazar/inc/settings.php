@@ -241,6 +241,7 @@ function bazar_clean($f, $v) {
       }
       return $out;
 
+    case 'studio': return bazar_studio_clean($v);
     case 'sections':
       $ids = array();
       if (!empty($f['options'])) {
@@ -256,6 +257,10 @@ function bazar_clean($f, $v) {
           $seen[$id] = true;
           $out[] = array('id' => $id, 'on' => !empty($row['on']));
         }
+      }
+      if (in_array('hero', $ids, true) && !isset($seen['hero'])) {
+        array_unshift($out, ['id'=>'hero','on'=>true]);
+        $seen['hero'] = true;
       }
       foreach ($ids as $id) {
         if (!isset($seen[$id])) $out[] = array('id' => $id, 'on' => true);
@@ -415,7 +420,7 @@ function bazar_css_vars() {
 
 /** بخش‌های روشن صفحه اصلی به ترتیب. */
 function bazar_home_order() {
-  $v   = bazar_value('home_sections');
+  $v = bazar_clean(bazar_fields()['home_sections'], bazar_value('home_sections'));
   $out = array();
   if (is_array($v)) {
     foreach ($v as $row) {

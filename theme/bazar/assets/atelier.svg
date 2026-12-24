@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 440" fill="none">
+<defs>
+ <linearGradient id="gold" x2=".95" y2=".6"><stop stop-color="#fff3ba"/><stop offset=".45" stop-color="#ffce6b"/><stop offset="1" stop-color="#ed9436"/></linearGradient>
+ <linearGradient id="side" x2=".3" y2="1"><stop stop-color="#efa036"/><stop offset="1" stop-color="#ad4e19"/></linearGradient>
+ <linearGradient id="cream" x2=".75" y2=".9"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f8f2eb"/><stop offset="1" stop-color="#dbc5b1"/></linearGradient>
+ <linearGradient id="navy" x2=".8" y2=".9"><stop stop-color="#727abe"/><stop offset=".55" stop-color="#343874"/><stop offset="1" stop-color="#151632"/></linearGradient>
+ <linearGradient id="silk"><stop stop-color="#a3490b"/><stop offset=".32" stop-color="#ffca66"/><stop offset=".58" stop-color="#fff5c3"/><stop offset=".85" stop-color="#efac41"/><stop offset="1" stop-color="#aa580b"/></linearGradient>
+ <radialGradient id="shadow"><stop stop-color="#030723" stop-opacity=".85"/><stop offset="1" stop-color="#030723" stop-opacity="0"/></radialGradient>
+ <path id="spark" fill="#ffdf92" d="M0-19Q2-2 15 0Q2 2 0 19Q-2 2-15 0Q-2-2 0-19"/>
+ <path id="handle" d="M0 0v-27c0-83 91-83 91 0V0" stroke-linecap="round"/>
+</defs>
+<circle cx="230" cy="216" r="172" fill="#fff" opacity=".055"/>
+<circle cx="230" cy="216" r="186" stroke="#fff1d2" opacity=".22"/>
+<ellipse cx="227" cy="374" rx="220" ry="38" fill="url(#shadow)"/>
+<use href="#spark" x="75" y="106"/><use href="#spark" x="357" y="63"/><use href="#spark" transform="translate(397 120) scale(.5)"/><use href="#spark" transform="translate(44 248) scale(.68)"/>
+<g transform="translate(92 149) rotate(-8)">
+ <use href="#handle" transform="translate(90 -12)" stroke="#d88a2a" stroke-width="9"/>
+ <path fill="#ad5318" d="M0 0L42-14H220L179 0Z"/>
+ <path fill="url(#side)" d="M179 0L220-14L235 207L184 225Z"/>
+ <path fill="#8d4316" opacity=".32" d="M200 1L235 207L212 187Z"/>
+ <path fill="url(#gold)" d="M0 0H179L184 225H-15Z"/>
+ <path stroke="#fff5c5" d="M-14 224L0 0H179L184 224"/>
+ <g fill="#8d4919" stroke="#fff6c1" stroke-width="2"><circle cx="44" cy="24" r="7"/><circle cx="135" cy="24" r="7"/></g>
+ <use href="#handle" x="44" y="24" stroke="#b8691b" stroke-width="10"/>
+ <use href="#handle" x="43" y="23" stroke="url(#cream)" stroke-width="7"/>
+ <g transform="translate(83 121)" stroke="#a6541a" opacity=".65" stroke-width="2"><circle r="26"/><circle r="16"/><path d="M0-35V35M-35 0H35M-25-25L25 25M25-25L-25 25"/></g>
+</g>
+<g transform="translate(283 184) rotate(9)">
+ <use href="#handle" transform="translate(13 -4) scale(.76)" stroke="#bda798" stroke-width="8"/>
+ <path fill="#bba79b" d="M-37-11H94L133 0H0Z"/>
+ <path fill="#c6afa0" d="M-37-11L0 0L-4 172L-44 152Z"/>
+ <path fill="url(#cream)" d="M0 0H133L144 172H-4Z"/>
+ <use href="#handle" transform="translate(31 18) scale(.76)" stroke="#28294b" stroke-width="10"/>
+ <path stroke="#a98452" stroke-width="2" d="M33 18L64 53"/>
+ <g transform="translate(63 52) rotate(-26)"><path fill="url(#gold)" d="M0 0L17 12V55H-17V12Z"/><circle cy="10" r="3" fill="#9a5419"/><path d="M-7 40L7 24" stroke="#8c5116" stroke-width="2"/><g fill="#8c5116"><circle cx="-6" cy="27" r="3"/><circle cx="6" cy="37" r="3"/></g></g>
+</g>
+<ellipse cx="179" cy="391" rx="143" ry="27" fill="url(#shadow)"/>
+<g transform="translate(68 297) rotate(-5)">
+ <path fill="#111437" d="M0 0L40-20H191L151 0V105H0Z"/>
+ <path fill="url(#navy)" d="M0 0H151V105H0Z"/>
+ <path fill="#191a41" d="M151 0L191-20V86L151 105Z"/>
+ <path fill="url(#silk)" d="M63 0H89V105H63Z"/>
+ <path fill="#8c8ed1" d="M-5-7L35-27H195L155-7Z"/>
+ <path fill="#39386f" d="M155-7L195-27V0L155 20Z"/>
+ <path fill="url(#navy)" d="M-5-7H155V20H-5Z"/>
+ <path fill="url(#silk)" d="M61-7H91V20H61ZM61-7L101-27H131L91-7Z"/>
+ <g stroke="url(#silk)" stroke-width="10" stroke-linejoin="round"><path d="M92-17Q16-18 37-50Q52-68 92-17Q133-80 148-51Q164-26 92-17Z"/><path d="M92-17L47-4L25 35M92-17L120-4L132 46"/></g>
+ <ellipse cx="92" cy="-20" rx="14" ry="12" fill="url(#silk)"/>
+</g>
+<use href="#spark" x="327" y="333"/><use href="#spark" transform="translate(305 354) scale(.45)"/>
+</svg>

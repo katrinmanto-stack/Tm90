@@ -3,10 +3,14 @@
    «خوانده‌شدن» فقط روی همین دستگاه نگه داشته می‌شود. */
 import { h } from './dom.js';
 import { icon } from './icons.js';
-import { pushState, enablePush, disablePush } from './push.js';
-import { bgState, enableBg, disableBg, bgMarkSeen } from './bgcheck.js';
+import { modes92,active92 } from './watch92.js';
+import { bgState,bgMarkSeen } from './bgcheck.js';
 
-const RKEY = 'sungold.read.v1';
+let RKEY='sungold.read.v1',initialized=false;
+function scope91(ctx){
+ const k='sungold.read.v91:'+ctx.conn.site+'|'+ctx.conn.user;
+ if(RKEY!==k){RKEY=k;cache=[];initialized=false}
+}
 const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(RKEY)) || []); } catch { return new Set(); } };
 const saveRead = (s) => { try { localStorage.setItem(RKEY, JSON.stringify([...s].slice(-400))); } catch { /* پر است */ } };
 const nf = new Intl.NumberFormat('fa-IR');
@@ -23,12 +27,19 @@ const friendly = (e) => (e && e.status === 404 ? 'مرکز اعلان به قا�
 
 let cache = [];
 /** تعداد اعلان خوانده‌نشده؛ نشانک زنگ را هم به‌روز می‌کند. */
-export async function refreshBell(ctx) {
+export async function refreshBell(ctx,announce=false) {
+  scope91(ctx);
   try {
     const r = await ctx.call('/bazar/v1/feed', { query: { limit: 40 } });
-    cache = (r && r.items) || [];
-    bgMarkSeen(cache.map((i) => i.id));
-  } catch { cache = []; }
+    const old=new Set(cache.map(i=>i.id));
+    cache=(r&&r.items)||[];
+    if(initialized&&announce&&!document.hidden){
+      const fresh=cache.filter(i=>!old.has(i.id)&&(i.notify===true||(i.notify==null&&i.level==='action')));
+      if(fresh.length&&!(await active92()).running)ctx.toast(fresh.length===1?fresh[0].title:nf.format(fresh.length)+' اعلان جدید','ok');
+    }
+    initialized=true;
+    if(!document.hidden&&announce)bgMarkSeen(cache.map(i=>i.id));
+  } catch {return null}
   const seen = readSet();
   const n = cache.filter((i) => !seen.has(i.id)).length;
   const bell = document.querySelector('[data-bell]');
@@ -46,16 +57,23 @@ export async function refreshBell(ctx) {
 const dayKey = (ts) => { const d = new Date(ts * 1000), t = new Date(); const diff = Math.floor((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000); return diff <= 0 ? 'امروز' : diff === 1 ? 'دیروز' : 'قدیمی‌تر'; };
 
 export function openNotifications(ctx) {
+  scope91(ctx);
   const esc = (e) => { if (e.key === 'Escape') close(); };
   const close = () => { document.removeEventListener('keydown', esc); sheet.remove(); };
   const list = h('div', { 'data-nc-list': '' }, h('div', { class: 'sk', style: { height: '64px', margin: '8px 0' } }), h('div', { class: 'sk', style: { height: '64px', margin: '8px 0' } }));
+  let selected='all';
+  const filters=h('div',{class:'pick91'});
+  const choices={all:'همه',new:'خوانده‌نشده',order:'سفارش',stock:'انبار',review:'دیدگاه',other:'سایر'};
+  function tabs(){
+   filters.replaceChildren(...Object.entries(choices).map(([id,title])=>h('button',{type:'button','aria-pressed':String(selected===id),onclick:()=>{selected=id;draw()}},title)));
+  }
   const markAll = h('button', { type: 'button', class: 'dlink', 'data-nc-all': '', onclick: () => { const s = readSet(); cache.forEach((i) => s.add(i.id)); saveRead(s); draw(); refreshBell(ctx); } }, 'همه خوانده شد');
   const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'مرکز اعلان', onclick: (e) => { if (e.target === sheet) close(); } },
     h('div', { class: 'sheet-c card' },
       h('div', { class: 'sheet-h' }, h('h2', {}, 'اعلان‌ها'), h('span', { style: { marginInlineStart: 'auto' } }, markAll),
         h('button', { class: 'iconbtn', type: 'button', 'data-nc-settings': '', 'aria-label': 'تنظیمات اعلان', onclick: () => { close(); openNotifySettings(ctx); } }, icon('gear')),
         h('button', { class: 'iconbtn', type: 'button', onclick: close, 'aria-label': 'بستن' }, icon('close'))),
-      list));
+      filters,list));
   document.addEventListener('keydown', esc);
   document.body.append(sheet);
 
@@ -64,10 +82,13 @@ export function openNotifications(ctx) {
     close(); ctx.open(item.ref || {}, item);
   }
   function draw(err) {
+    tabs();
     if (err) { list.replaceChildren(h('div', { class: 'msg bad', role: 'alert' }, friendly(err))); return; }
     if (!cache.length) { list.replaceChildren(h('div', { class: 'dok', style: { color: 'var(--mut)' } }, icon('check', 20), 'اعلانی نیست.')); return; }
     const seen = readSet(), groups = {};
-    cache.forEach((i) => { (groups[dayKey(i.ts)] = groups[dayKey(i.ts)] || []).push(i); });
+    const visible=cache.filter(i=>selected==='all'||(selected==='new'?!seen.has(i.id):selected==='order'?i.ref?.tab==='orders':selected==='other'?i.ref?.tab!=='orders'&&!['review','stock'].includes(i.type):i.type===selected));
+    if(!visible.length){list.replaceChildren(h('p',{class:'help'},'در این بخش اعلانی نیست.'));return}
+    visible.forEach((i) => { (groups[dayKey(i.ts)] = groups[dayKey(i.ts)] || []).push(i); });
     const out = [];
     ['امروز', 'دیروز', 'قدیمی‌تر'].forEach((g) => {
       if (!groups[g]) return;
@@ -84,7 +105,7 @@ export function openNotifications(ctx) {
     list.replaceChildren(...out);
   }
   (async () => {
-    try { const r = await ctx.call('/bazar/v1/feed', { query: { limit: 40 } }); cache = (r && r.items) || []; draw(); }
+    try { const r = await ctx.call('/bazar/v1/feed', { query: { limit: 40 } }); cache = (r && r.items) || []; bgMarkSeen(cache.map(i=>i.id));draw(); }
     catch (e) { draw(e); }
     refreshBell(ctx);
   })();
@@ -101,61 +122,47 @@ export function openNotifySettings(ctx) {
   const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'تنظیمات اعلان', onclick: (e) => { if (e.target === sheet) close(); } },
     h('div', { class: 'sheet-c card' },
       h('div', { class: 'sheet-h' }, h('h2', {}, 'تنظیمات اعلان'), h('button', { class: 'iconbtn', type: 'button', onclick: close, 'aria-label': 'بستن' }, icon('close'))),
-      dev, bg, site, out));
+      dev, site, out));
   document.addEventListener('keydown', esc);
   document.body.append(sheet);
   const say = (m, kind) => out.replaceChildren(...(m ? [h('div', { class: 'msg ' + (kind || ''), role: kind === 'bad' ? 'alert' : 'status' }, m)] : []));
 
-  async function drawDevice() {
-    const s = await pushState();
-    if (!s.supported) { dev.replaceChildren(h('div', { class: 'msg warn' }, 'اعلان لحظه‌ای فقط داخل اپ اندروید (APK) کار می‌کند. در مرورگر فقط شمارنده‌ی داخل اپ فعال است.')); return; }
-    const label = s.enabled ? 'روشن است' : s.permission === 'denied' ? 'در تنظیمات گوشی بسته شده' : 'خاموش است';
-    dev.replaceChildren(...[
-      h('div', { class: 'kv' }, h('span', {}, 'اعلان روی این گوشی'), h('b', { 'data-ns-state': '' }, label)),
-      s.error ? h('div', { class: 'msg bad', role: 'alert' }, s.error) : null,
-      h('button', { class: 'btn' + (s.enabled ? '' : ' primary'), type: 'button', 'data-ns-toggle': '', onclick: async () => { const r = s.enabled ? await disablePush() : await enablePush(); say(r.message, r.ok ? 'ok' : 'bad'); setTimeout(drawDevice, 600); drawSite(); } }, icon('chat', 18), s.enabled ? 'خاموش کردن' : 'روشن کردن'),
-      s.enabled ? h('button', { class: 'btn', type: 'button', 'data-ns-test': '', onclick: test }, icon('send', 18), 'ارسال اعلان آزمایشی') : null].filter(Boolean));
-  }
-  async function drawBg() {
-    const s = await bgState();
-    const head = h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'بررسی خودکار در پس‌زمینه (بدون Firebase)'));
-    if (!s.supported) { bg.replaceChildren(head, h('div', { class: 'msg warn' }, 'این گزینه فقط داخل اپ اندروید (APK) کار می‌کند.')); return; }
-    if (!s.available) { bg.replaceChildren(head, h('div', { class: 'msg warn' }, 'افزونه‌ی پس‌زمینه در این نسخه‌ی اپ نیست؛ APK جدید را بسازید.')); return; }
-    bg.replaceChildren(head,
-      h('div', { class: 'kv' }, h('span', {}, 'وضعیت'), h('b', { 'data-ns-bg-state': '' }, s.enabled ? 'روشن است' : s.permission === 'denied' ? 'در تنظیمات گوشی بسته شده' : 'خاموش است')),
-      h('button', { class: 'btn' + (s.enabled ? '' : ' primary'), type: 'button', 'data-ns-bg-toggle': '', onclick: async () => { const r = s.enabled ? await disableBg() : await enableBg(ctx.conn); say(r.message, r.ok ? 'ok' : 'bad'); drawBg(); } }, icon('clock', 18), s.enabled ? 'خاموش کردن' : 'روشن کردن'),
-      h('p', { class: 'help' }, 'اپ خودش هر حدود ۱۵ دقیقه سفارش و دیدگاه تازه را از سایت می‌خواند و اعلان می‌دهد؛ لحظه‌ای نیست و اندروید ممکن است دیرتر اجرا کند.'),
-      h('p', { class: 'help' }, 'برای دقت بیشتر: اپ را از «بهینه‌سازی باتری» خارج کنید و در گوشی‌های شیائومی، سامسونگ و هوآوی در برنامه‌های اخیر قفلش کنید. اگر Firebase را وصل کرده‌اید، به این گزینه نیازی ندارید.'));
-  }
-  async function test() {
-    say('در حال ارسال…');
-    try {
-      const r = await ctx.call('/bazar/v1/push/test', { method: 'POST', body: {} });
-      const rs = (r && r.results) || [];
-      const ok = rs.filter((x) => x.ok).length;
-      say(ok === rs.length ? `اعلان آزمایشی به ${nf.format(ok)} دستگاه رفت؛ باید همین الان برسد.` : rs.map((x) => `${x.device}: ${x.ok ? 'رفت' : x.error}`).join(' | '), ok === rs.length ? 'ok' : 'bad');
-    } catch (e) { say(e.message || 'ارسال انجام نشد.', 'bad'); }
-  }
   async function drawSite() {
     let st;
     try { st = await ctx.call('/bazar/v1/push/status'); }
     catch (e) { site.replaceChildren(h('div', { class: 'msg warn' }, e.status === 404 ? 'سمت سایت به قالب بازار نسخه‌ی ۴٫۲۳ یا بالاتر نیاز دارد.' : (e.message || 'وضعیت سایت خوانده نشد.'))); return; }
-    const kids = [h('div', { class: 'kv' }, h('span', {}, 'Firebase روی سایت'), h('b', { 'data-ns-conf': '' }, st.configured ? ('متصل · ' + st.project_id) : 'تنظیم نشده')),
-      h('div', { class: 'kv' }, h('span', {}, 'دستگاه‌های ثبت‌شده‌ی شما'), h('b', {}, nf.format(st.devices || 0)))];
+    const kids=[];if(st.configured)kids.push(h('p',{class:'help'},'این پنل از دریافت مستقیم استفاده می‌کند. تنظیم قدیمی ارسال Firebase برای دستگاه‌های قبلی روی سایت باقی مانده است.'));
     if (st.can_config) {
-      const typeBtn = (k, label) => h('label', { class: 'switch' }, h('input', { type: 'checkbox', 'data-ns-type': k, ...(st.types && st.types[k] ? { checked: true } : {}), onchange: async (e) => { try { await ctx.call('/bazar/v1/push/config', { method: 'POST', body: { types: { ...st.types, [k]: e.target.checked } } }); st.types[k] = e.target.checked; say('ذخیره شد.', 'ok'); } catch (er) { e.target.checked = !e.target.checked; say(er.message, 'bad'); } } }), h('span', { class: 'sw' }), h('span', {}, label));
-      kids.push(h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'چه رویدادهایی اعلان بدهند؟'), typeBtn('order', 'سفارش و درخواست خرید'), typeBtn('review', 'دیدگاه تأییدنشده')));
-      const file = h('input', { type: 'file', accept: 'application/json,.json', 'data-ns-file': '', hidden: true, onchange: async (e) => {
-        const f = e.target.files && e.target.files[0]; if (!f) return;
-        say('در حال بررسی کلید…');
-        try { const txt = await f.text(); await ctx.call('/bazar/v1/push/config', { method: 'POST', body: { service_account: txt } }); say('کلید Firebase ثبت شد. حالا «ارسال اعلان آزمایشی» را بزنید.', 'ok'); drawSite(); }
-        catch (er) { say(er.message || 'کلید پذیرفته نشد.', 'bad'); }
-        e.target.value = '';
-      } });
-      kids.push(file, h('button', { class: 'btn', type: 'button', 'data-ns-pick': '', onclick: () => file.click() }, icon('file', 18), st.configured ? 'جایگزینی فایل کلید (JSON)' : 'انتخاب فایل کلید Firebase (JSON)'));
-      if (st.configured) kids.push(h('button', { class: 'btn danger', type: 'button', 'data-ns-clear': '', onclick: async () => { if (!confirm('کلید Firebase از سایت پاک می‌شود و اعلان‌ها قطع می‌شود. ادامه می‌دهید؟')) return; try { await ctx.call('/bazar/v1/push/config', { method: 'POST', body: { clear: true } }); say('کلید پاک شد.', 'ok'); drawSite(); } catch (er) { say(er.message, 'bad'); } } }, icon('trash', 18), 'پاک کردن کلید'));
-    } else if (!st.configured) kids.push(h('div', { class: 'msg warn' }, 'کلید Firebase را فقط «مدیر کل» وردپرس می‌تواند ثبت کند.'));
+      const typeBtn = (k, label) => h('label', { class: 'switch' }, h('input', { type: 'checkbox', 'data-ns-type': k, ...(st.types && st.types[k] ? { checked: true } : {}), onchange: async (e) => { const toggles=site.querySelectorAll('[data-ns-type]');toggles.forEach(x=>x.disabled=true);try { await ctx.call('/bazar/v1/push/config', { method: 'POST', body: { types: st.alerts91?{[k]:e.target.checked}:{ ...st.types, [k]: e.target.checked } } }); st.types[k] = e.target.checked; say('ذخیره شد.', 'ok'); } catch (er) { e.target.checked = !e.target.checked; say(er.message, 'bad'); }finally{toggles.forEach(x=>x.disabled=false)} } }), h('span', { class: 'sw' }), h('span', {}, label));
+      kids.push(h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'چه رویدادهایی اعلان بدهند؟'), typeBtn('order', 'سفارش و درخواست خرید'), typeBtn('review', 'دیدگاه تأییدنشده'),...(st.alerts91?Object.entries(labels91).map(([k,label])=>typeBtn(k,label)):[])));
+      if(st.alerts91)kids.push(alertForm91(ctx,st,say,drawSite));
+    }
     site.replaceChildren(...kids.filter(Boolean));
   }
-  drawDevice(); drawBg(); drawSite();
+  modes92(ctx,dev,say);drawSite();
+}
+const labels91={failed:'پرداخت ناموفق',cancelled:'لغو سفارش',refund:'بازپرداخت کامل یا جزئی',return:'درخواست مرجوعی',stock:'اتمام یا کاهش موجودی',daily:'گزارش فروش روز قبل',late:'سفارش پردازشی بدون کد رهگیری',cart:'سبد دارای یادآوری مشتری',trade:'فعال‌سازی فرم همکاری و خرید عمده برای اعضا و اعلان آن'};
+function alertForm91(ctx,st,say,refresh){
+ const a=st.alerts91,fields={},box=h('div',{class:'alert91'});
+ const add=(k,label,type,limits={})=>{
+   const ctrl=h('input',{class:'in',type,value:a[k],...limits});fields[k]=ctrl;
+   box.append(h('label',{},label,ctrl));
+ };
+ box.append(h('h3',{},'تنظیمات مشترک مدیران'),h('p',{class:'help'},'زمان فروشگاه · '+st.zone+' · '+(st.quiet?'ساعات سکوت فعال است':'خارج از ساعات سکوت')));
+ add('start','آغاز سکوت','time');add('end','پایان سکوت','time');
+ box.append(h('p',{class:'help'},'برای غیرفعال کردن سکوت هر دو زمان را پاک کنید. اعلان‌های این بازه فقط در مرکز اعلان باقی می‌مانند.'));
+ add('daily','زمان گزارش روز قبل','time',{required:true});
+ add('hours','حداقل ساعت بدون کد رهگیری','number',{min:1,max:720,required:true});
+ add('threshold','حد موجودی کم','number',{min:0,max:9999,required:true});
+ fields.sound=h('select',{class:'in'},[['default','صدای پیش‌فرض'],['sale','آهنگ فروش برای سفارش پردازشی'],['silent','کانال کم‌صدا']].map(([value,label])=>h('option',{value,selected:value===a.sound},label)));
+ box.append(h('label',{},'صدای حالت فعال اندروید',fields.sound),h('p',{class:'help'},'تنظیم کانال گوشی اولویت دارد. صدا برای بررسی دوره‌ای تغییر نمی‌کند.'));
+ const save=h('button',{class:'btn primary',type:'button',onclick:async()=>{
+   if(!Object.values(fields).every(x=>x.reportValidity()))return;
+   const data=Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,x.type==='number'?x.valueAsNumber:x.value]));
+   if(Boolean(data.start)!==Boolean(data.end))return say('هر دو ساعت سکوت را تعیین یا هر دو را پاک کنید.','bad');
+   save.disabled=true;
+   try{await ctx.call('/bazar/v1/push/config',{method:'POST',body:{alerts91:data}});say('تنظیمات فروشگاه ذخیره شد.','ok');await refresh()}
+   catch(e){say(e.message,'bad')}finally{save.disabled=false}
+ }},'ذخیره زمان و صدا');
+ box.append(save);return box;
 }

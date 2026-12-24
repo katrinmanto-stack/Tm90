@@ -1,9 +1,14 @@
 // تب «محصولات»: فهرست، ویرایش، تصاویر و پنل سئو با امتیاز زنده.
+import { bulkPrice, inventory, suggest } from './management.js';
 import { h, debounce } from './dom.js';
 import { icon } from './icons.js';
 import { analyze, autoSeo, gradeLabel, len, clip, stripHtml } from './seo.js';
 import { variationsCard, varFromServer, variablePayload, checkVariable, newAttr } from './variations.js';
-import { mountPdfImporter } from './import-pdf.js';
+async function mountPdfImporter(el,ctx,back){
+ const before=el.firstChild;
+ try{const m=await import('./import-pdf.js');if(el.isConnected&&el.firstChild===before)m.mountPdfImporter(el,ctx,back)}
+ catch(e){ctx.toast(e.message,'bad')}
+}
 
 const P = { meta: null, items: [], total: 0, page: 0, pages: 0, q: '', status: '', loading: false, error: '', token: 0 };
 let host = null, C = null, E = null, listBox = null, bar = null, seoRefs = null, bulkBtn = null;
@@ -31,10 +36,11 @@ function fillSeo(v, overwrite = false) {
   return changed;
 }
 
-export const isDirty = () => !!E && JSON.stringify(E.v) !== E.base;
+export const isDirty = () => !!E && (E.busy || JSON.stringify(E.v) !== E.base);
 
 export function startNewProduct() {
   if (!host || !C) return;
+  if(E?.busy)return C.toast("تا پایان عملیات صبر کنید.");
   if (isDirty() && !confirm('تغییرات ذخیره‌نشده‌ی محصول فعلی از بین می‌رود. ادامه می‌دهید؟')) return;
   openEdit(null);
 }
@@ -81,6 +87,7 @@ function renderList() {
       h('div', { class: 'prow-chips' }, chip('', 'همه'), chip('publish', 'منتشرشده'), chip('draft', 'پیش‌نویس')),
       h('button', { type: 'button', class: 'btn primary', onclick: () => openEdit(null) }, icon('plus', 18), 'محصول جدید'),
       h('button', { type: 'button', class: 'btn ghost', onclick: () => mountPdfImporter(host, C, renderList) }, 'ورود گروهی از PDF'),
+      h('button', { type:'button', class:'btn ghost', onclick:()=>bulkPrice(C, P.items, ()=>loadList(true)) }, 'تغییر گروهی قیمت'),
       seoWritable() ? (bulkBtn = h('button', { type: 'button', class: 'btn ghost', onclick: bulkSeo }, icon('wand', 18), 'تکمیل خودکار سئوی محصولات ناقص')) : null),
     listBox);
   drawList();
@@ -100,7 +107,7 @@ function drawList() {
     out.push(h('button', { type: 'button', class: 'prow', onclick: () => openEdit(p.id) },
       h('div', { class: 'pthumb' }, p.image && p.image.url ? h('img', { src: p.image.url, alt: '', loading: 'lazy' }) : icon('image', 22)),
       h('div', { class: 'pinfo' },
-        h('div', { class: 'pname' }, p.name || '(بدون نام)'),
+        h('div', { class: 'pname' }, (p.name || '(بدون نام)')+' · #'+p.id),
         h('div', { class: 'pprice' }, ...price, h('small', {}, (P.meta && P.meta.currency) || '')),
         h('div', { class: 'tags' },
           isVar ? h('span', { class: 'tag', 'data-vtag': '1' }, `چندگزینه‌ای · ${new Intl.NumberFormat('fa-IR').format(p.variations_count || 0)}`) : null,
@@ -117,7 +124,7 @@ function drawList() {
 
 /* ================= ویرایش ================= */
 const blank = () => ({
-  name: '', slug: '', status: 'draft', short_description: '', description: '', sku: '', regular_price: '', sale_price: '',
+  video8:'',qa8:'',name: '', slug: '', status: 'draft', short_description: '', description: '', sku: '', regular_price: '', sale_price: '',
   manage_stock: false, stock_quantity: 0, stock_status: 'instock', categories: [],
   image: { id: 0, url: '', alt: '' }, gallery: [], seo: { title: '', desc: '', kw: '', noindex: false },
   type: 'simple', edit_prices: true, permalink: '',
@@ -127,7 +134,7 @@ const blank = () => ({
 function fromServer(p) {
   return {
     name: p.name || '', slug: p.slug || '', status: ['publish', 'draft', 'pending', 'private'].includes(p.status) ? p.status : 'draft',
-    short_description: p.short_description || '', description: p.description || '', sku: p.sku || '',
+    video8:p.video8||'',qa8:p.qa8||'',short_description: p.short_description || '', description: p.description || '', sku: p.sku || '',
     regular_price: p.regular_price || '', sale_price: p.sale_price || '',
     manage_stock: !!p.manage_stock, stock_quantity: p.stock_quantity == null ? 0 : p.stock_quantity, stock_status: p.stock_status || 'instock',
     categories: p.categories || [], image: p.image && p.image.id ? p.image : { id: 0, url: '', alt: '' }, gallery: p.gallery || [],
@@ -137,19 +144,24 @@ function fromServer(p) {
   };
 }
 
-async function openEdit(id) {
-  if (id == null) { E = { id: 0, st: 'simple', v: blank(), base: '', busy: false }; E.base = JSON.stringify(E.v); return renderEdit(); }
+export function invalidate9(){P.token++;P.items=[];P.page=0;P.loading=false;P.error='';if(host?.isConnected&&!E)loadList(true)}
+let editToken9=0;
+export async function openEdit(id) {
+  const request9=++editToken9,here9=host;
+  if (id == null) { E = { id: 0, st: 'simple', v: blank(), base: '', busy: false }; E.base = JSON.stringify(E.v); restore91();return renderEdit(); }
   host.replaceChildren(h('div', { class: 'loading sm' }, h('div', { class: 'spin' })));
   try {
     const p = await C.call(`/bazar/v1/products/${id}`);
-    E = { id, st: p.type || 'simple', v: fromServer(p), base: '', busy: false }; E.base = JSON.stringify(E.v);
+    if(request9!==editToken9||!here9.isConnected)return;
+    E = { id, st: p.type || 'simple', v: fromServer(p), base: '', busy: false }; E.base = JSON.stringify(E.v);restore91();
     renderEdit();
-  } catch (e) { C.toast(e.message, 'bad'); renderList(); }
+  } catch (e) { if(request9===editToken9&&here9.isConnected){C.toast(e.message, 'bad'); renderList();} }
 }
 
 function leaveEdit() {
-  if (isDirty() && !confirm('تغییرات ذخیره‌نشده از بین می‌رود. خارج می‌شوید؟')) return;
-  E = null; renderList();
+  if(E?.uploading)return C.toast('تا پایان بارگذاری صبر کنید.');
+  if (isDirty() && !confirm('تغییرات روی سایت ذخیره نشده است. با حفظ پیش‌نویس محلی خارج می‌شوید؟')) return;
+  draft91(E);clearTimeout(timer91);E = null; renderList();
 }
 
 const fld = (label, control, help) => h('div', { class: 'field' }, h('label', { class: 'lbl' }, label), control, help ? h('div', { class: 'help' }, help) : null);
@@ -171,7 +183,26 @@ const toggleRow = (label, help, get, set) => {
   return h('div', { class: 'field inline' }, h('div', { class: 'field-t' }, h('label', { class: 'lbl' }, label), help ? h('div', { class: 'help' }, help) : null), h('label', { class: 'switch' }, i, h('span', { class: 'sw' })));
 };
 
-function touch() { updateBar(); seoRefresh(); }
+const key91=()=> 'sg91.product.'+C.profile91+'.'+E.id;
+let timer91;
+function draft91(entry){
+ if(!entry||entry!==E||!C.profile91||E.busy)return;
+ try{
+  if(JSON.stringify(E.v)!==E.base)localStorage.setItem(key91(),JSON.stringify({time:Date.now(),base:E.base,v:E.v}));
+ }catch{C.toast('ذخیرهٔ محلی پیش‌نویس ممکن نشد.','warn')}
+}
+function restore91(){
+ if(!C.profile91)return;
+ try{
+  const k=key91(),d=JSON.parse(localStorage.getItem(k)||'null');
+  if(!d?.v)return;
+  if(d.base!==E.base){C.toast('دادهٔ سرور تغییر کرده است. پیش‌نویس قدیمی خودکار اعمال نشد.','warn');return}
+  if(confirm('پیش‌نویس محلی '+new Date(d.time).toLocaleString('fa-IR')+' بازیابی شود؟'))E.v=d.v;
+  else if(confirm('نسخهٔ محلی این پیش‌نویس پاک شود؟'))localStorage.removeItem(k);
+ }catch{}
+}
+function touch() { updateBar(); seoRefresh();clearTimeout(timer91);timer91=setTimeout(draft91,450,E); }
+if(typeof window!=='undefined')window.addEventListener('pagehide',()=>draft91(E));
 
 function renderEdit() {
   const v = E.v;
@@ -180,9 +211,37 @@ function renderEdit() {
     h('button', { type: 'button', class: 'btn ghost sm', onclick: leaveEdit }, icon('back', 18), 'فهرست محصولات'),
     h('h2', {}, E.id ? 'ویرایش محصول' : 'محصول جدید'));
 
+  function manageInventory(id){
+    if(isDirty()||E.busy)return C.toast('اول تغییرات محصول را ذخیره کنید.','warn');
+    const productId=E.id;
+    inventory(C,id,()=>{openEdit(productId);loadList(true);});
+  }
   const basic = h('section', { class: 'card' }, h('h2', {}, 'اطلاعات اصلی'),
+    h('div',{class:'ops-nav'},
+      h('button',{type:'button',class:'btn sm',onclick:()=>suggest(C,v,r=>{
+        v.name=r.name; v.short_description=r.short_description; v.description=r.description;
+        if(seoWritable())Object.assign(v.seo,{title:r.seo_title,desc:r.seo_desc,kw:r.kw});
+        renderEdit();touch();
+      })},'دستیار هوش مصنوعی'),
+      E.id && E.st==='simple'?h('button',{type:'button',class:'btn sm',onclick:()=>manageInventory(E.id)},'انبار و بهای خرید'):null),
+    E.st==='variable' && v.variations.length?h('details',{},h('summary',{},'انبار و بهای تنوع‌ها'),
+      v.variations.filter(x=>x.id&&!x._del).map(x=>h('button',{type:'button',class:'btn sm',onclick:()=>manageInventory(x.id)},
+        '#'+x.id+' '+(x.sku||Object.values(x.attrs).join(' • '))))):null,
     fld('نام محصول', inp(() => v.name, (x) => { v.name = x; touch(); }, { max: 200, label: 'نام محصول' })),
     toggleRow('منتشر شده در سایت', 'اگر خاموش باشد، محصول پیش‌نویس می‌ماند.', () => v.status === 'publish', (x) => { v.status = x ? 'publish' : 'draft'; touch(); }),
+    fld('انتخاب ویدئوی استوری',h('input',{class:'in',type:'file',accept:'video/mp4',onchange:async e=>{
+      const file=e.target.files[0],entry=E;if(!file||E.busy)return;
+      if(!confirm('این ویدئو در رسانه‌های وردپرس بارگذاری شود؟ حتی اگر محصول ذخیره نشود، فایل در رسانه‌ها باقی می‌ماند.')){e.target.value='';return}
+      E.busy=true;E.uploading=true;updateBar();e.target.disabled=true;
+      try{
+        const {upload9}=await import('./studio9.js');
+        const url=await upload9(C.call,file);
+        if(E===entry){v.video8=url;C.toast('ویدئو آماده است. تغییرات محصول را ذخیره کنید.')}
+      }catch(err){C.toast(err.message,'bad')}
+      finally{entry.uploading=false;entry.busy=false;if(E===entry&&host.isConnected){renderEdit();touch()}}
+    }}),'MP4 تا ۳۲ مگابایت، در محدوده مجاز هاست. برای پخش، نمایش رسانه در ظاهر فروشگاه روشن باشد.'),
+    fld('نشانی ویدئو MP4 با HTTPS',inp(()=>v.video8,x=>{v.video8=x;touch()},{label:'ویدئو',max:1000})),
+    fld('پرسش‌های متداول',area(()=>v.qa8,x=>{v.qa8=x;touch()},4,{label:'پرسش و پاسخ'}),'هر خط یک پرسش و جواب با جداکننده |'),
     fld('توضیح کوتاه', area(() => v.short_description, (x) => { v.short_description = x; touch(); }, 3, { label: 'توضیح کوتاه' }), 'بالای دکمه‌ی خرید نمایش داده می‌شود.'),
     fld('توضیحات کامل', area(() => v.description, (x) => { v.description = x; touch(); }, 8, { label: 'توضیحات کامل' }), 'مشخصات، جنس، اندازه، نحوه‌ی نگهداری و کاربرد را بنویسید (حداقل ۱۵۰ کلمه برای سئو).'));
 
@@ -373,7 +432,7 @@ function updateBar() {
 
 function payload(v) {
   const o = {
-    name: v.name.trim(), status: v.status, short_description: v.short_description, description: v.description, sku: v.sku.trim(),
+    video8:v.video8,qa8:v.qa8,name: v.name.trim(), status: v.status, short_description: v.short_description, description: v.description, sku: v.sku.trim(),
     categories: v.categories, image: v.image.id || 0, gallery: v.gallery.map((g) => g.id), manage_stock: v.manage_stock, alts: {},
   };
   if (v.slug.trim()) o.slug = v.slug.trim();
@@ -391,11 +450,12 @@ export async function saveCurrent() {
   if (E.v.type === 'variable') { const ve = checkVariable(E.v); if (ve) { C.toast(ve, 'bad'); E.v.gen = false; return; } }
   let auto = [];
   if (autoOn() && P.meta) auto = fillSeo(E.v, false);
-  E.busy = true; updateBar();
+  draft91(E); E.busy = true; updateBar();
   try {
     const route = E.id ? `/bazar/v1/products/${E.id}` : '/bazar/v1/products';
     const r = await C.call(route, { method: 'POST', body: payload(E.v) });
     const created = !E.id;
+    clearTimeout(timer91);try{localStorage.removeItem(key91())}catch{}
     E.id = r.id; E.st = r.type || E.st; E.v = fromServer(r); E.base = JSON.stringify(E.v);
     const i = P.items.findIndex((x) => x.id === r.id);
     if (i >= 0) P.items[i] = r; else { P.items.unshift(r); P.total += 1; }
@@ -406,6 +466,7 @@ export async function saveCurrent() {
 }
 
 async function remove() {
+  if(E?.busy)return;
   if (!E || !E.id || !confirm('این محصول به زباله‌دان منتقل شود؟ (از پیشخوان وردپرس قابل بازیابی است)')) return;
   try {
     await C.call(`/bazar/v1/products/${E.id}`, { method: 'DELETE' });

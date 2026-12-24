@@ -2,6 +2,16 @@
 /** ۴٫۳۱: تسویه‌حساب سه‌مرحله‌ای و «ثبت درخواست خرید». */
 if (!defined('ABSPATH')) exit;
 
+function sg81_compact_checkout(){
+  if(!bazar_on('checkout_steps'))return false;
+  if(defined('REST_REQUEST') && REST_REQUEST)return false;
+  if(function_exists('wc_get_page_id') && function_exists('has_block')){
+    $page=wc_get_page_id('checkout');
+    if($page>0 && has_block('woocommerce/checkout',$page))return false;
+  }
+  if(function_exists('is_wc_endpoint_url') && (is_wc_endpoint_url('order-pay')||is_wc_endpoint_url('order-received')))return false;
+  return (function_exists('is_checkout')&&is_checkout())||isset($_GET['wc-ajax'])&&in_array($_GET['wc-ajax'],['checkout','update_order_review'],true);
+}
 function bazar_pay_channels() { return array('bale' => 'بله', 'whatsapp' => 'واتس‌اپ', 'sms' => 'پیامک', 'email' => 'ایمیل'); }
 function bazar_pay_channel($o) { $c = bazar_pay_channels(); $k = $o->get_meta('_bazar_pay_channel'); return isset($c[$k]) ? $c[$k] : ''; }
 function bazar_pay_link($o) { return (bazar_pay_channel($o) && $o->has_status('pending')) ? $o->get_checkout_payment_url() : ''; }
@@ -39,12 +49,12 @@ if (class_exists('WC_Payment_Gateway')) {
       return array('result' => 'success', 'redirect' => $this->get_return_url($order));
     }
   }
-  add_filter('woocommerce_payment_gateways', function ($g) { $g[] = 'Bazar_Gateway_Request'; return $g; });
+  add_filter('woocommerce_payment_gateways', function ($g) { if (!bazar_req_on() && bazar_on('pay_request')) $g[] = 'Bazar_Gateway_Request'; return $g; });
 }
 
 add_action('woocommerce_thankyou_bazar_request', function ($id) {
   $o = wc_get_order($id);
-  if (!$o) return;
+  if (!$o || !bazar_pay_channel($o)) return;
   $n = esc_attr($o->get_order_number());
   echo '<div class="bz-thanks"><div class="success"><div class="check">✓</div><h2>درخواست خرید ثبت شد</h2><p>پس از بررسی موجودی، لینک پرداخت برایتان ارسال می‌شود.</p></div>'
     . '<div class="code"><div><small>کد پیگیری</small><strong>' . $n . '</strong></div><button type="button" class="copy" data-copy="' . $n . '">کپی کد</button></div>'
@@ -69,8 +79,8 @@ add_action('woocommerce_order_status_on-hold_to_pending', function ($id) {
 add_filter('woocommerce_cancel_unpaid_order', function ($cancel, $o) { return $o->get_meta('_bazar_pay_channel') ? false : $cancel; }, 10, 2);
 
 add_filter('woocommerce_billing_fields', function ($f) {
-  if (bazar_on('pay_request') && isset($f['billing_email'])) $f['billing_email']['required'] = false;
-  if (bazar_on('checkout_steps') && isset($f['billing_phone'])) $f['billing_phone']['required'] = true;
+  if (!bazar_req_on() && bazar_on('pay_request') && isset($f['billing_email'])) $f['billing_email']['required'] = false;
+  if (sg81_compact_checkout() && isset($f['billing_phone'])) $f['billing_phone']['required'] = true;
   return $f;
 });
 
@@ -82,34 +92,34 @@ add_filter('woocommerce_checkout_posted_data', function ($d) {
 });
 
 add_action('woocommerce_after_checkout_validation', function ($d, $errors) {
-  if (!bazar_on('checkout_steps') || ($d['billing_country'] ?? '') !== 'IR') return;
+  if (!sg81_compact_checkout() || ($d['billing_country'] ?? '') !== 'IR') return;
   if (!empty($d['billing_phone']) && !preg_match('/^09\d{9}$/', $d['billing_phone'])) $errors->add('validation', 'شماره موبایل باید ۱۱ رقم و با 09 شروع شود.');
   if (!empty($d['billing_postcode']) && !preg_match('/^\d{10}$/', $d['billing_postcode'])) $errors->add('validation', 'کد پستی باید ۱۰ رقم باشد.');
 }, 10, 2);
 
-add_filter('body_class', function ($c) { if (bazar_on('checkout_steps') && function_exists('is_checkout') && is_checkout()) $c[] = 'bz-steps'; return $c; });
+add_filter('body_class', function ($c) { if (sg81_compact_checkout() && function_exists('is_checkout') && is_checkout()) $c[] = 'bz-steps'; return $c; });
 
 add_filter('wc_get_template', function ($file, $name) {
-  return ($name === 'checkout/review-order.php' && bazar_on('checkout_steps')) ? __DIR__ . '/review-order.php' : $file;
+  return ($name === 'checkout/review-order.php' && sg81_compact_checkout()) ? __DIR__ . '/review-order.php' : $file;
 }, 10, 2);
 
 add_action('wp_body_open', function () {
-  if (!bazar_on('checkout_steps') || !function_exists('is_checkout') || !is_checkout()) return;
+  if (!sg81_compact_checkout() || !function_exists('is_checkout') || !is_checkout()) return;
   echo '<header class="bz-cohd" data-cart="' . esc_url(wc_get_cart_url()) . '"><div class="bz-cohd-in"><a class="bz-cologo" href="' . esc_url(home_url('/')) . '">' . esc_html(get_bloginfo('name')) . '</a><span class="secure">🔒 اتصال امن</span></div></header>';
 });
 
 add_action('woocommerce_review_order_after_submit', function () {
-  if (bazar_on('checkout_steps')) echo '<p class="under">🔒 اطلاعات شما نزد ما محفوظ است.</p>';
+  if (sg81_compact_checkout()) echo '<p class="under">🔒 اطلاعات شما نزد ما محفوظ است.</p>';
 });
 
 add_filter('woocommerce_available_payment_gateways', function ($g) {
-  if (bazar_on('checkout_steps') && isset($g['bazar_request'])) $g = array('bazar_request' => $g['bazar_request']) + $g;
+  if (sg81_compact_checkout() && isset($g['bazar_request'])) $g = array('bazar_request' => $g['bazar_request']) + $g;
   return $g;
 });
 
 /* فیلدها مثل طرح: یک فیلد نام؛ استان، شهر، آدرس، کد پستی. */
 add_filter('woocommerce_billing_fields', function ($f) {
-  if (!bazar_on('checkout_steps')) return $f;
+  if (!sg81_compact_checkout()) return $f;
   unset($f['billing_last_name'], $f['billing_company'], $f['billing_address_2']);
   if (isset($f['billing_first_name'])) { $f['billing_first_name']['label'] = 'نام و نام خانوادگی'; $f['billing_first_name']['class'] = array('form-row-wide'); }
   if (isset($f['billing_phone'])) $f['billing_phone']['priority'] = 20;
@@ -118,8 +128,8 @@ add_filter('woocommerce_billing_fields', function ($f) {
 }, 20);
 
 add_filter('woocommerce_default_address_fields', function ($f) {
-  if (bazar_on('checkout_steps')) foreach (array('state' => 41, 'city' => 42, 'address_1' => 43, 'postcode' => 44) as $k => $p) if (isset($f[$k])) $f[$k]['priority'] = $p;
+  if (sg81_compact_checkout()) foreach (array('state' => 41, 'city' => 42, 'address_1' => 43, 'postcode' => 44) as $k => $p) if (isset($f[$k])) $f[$k]['priority'] = $p;
   return $f;
 });
 
-add_filter('woocommerce_cart_needs_shipping_address', function ($v) { return bazar_on('checkout_steps') ? false : $v; });
+add_filter('woocommerce_cart_needs_shipping_address', function ($v) { return sg81_compact_checkout() ? false : $v; });

@@ -54,6 +54,7 @@ function bazar_req_add_status($s) {
 
 add_filter('woocommerce_payment_gateways', 'bazar_req_add_gateway');
 function bazar_req_add_gateway($g) {
+  if (!bazar_req_on()) return $g;
   if (class_exists('WC_Payment_Gateway')) {
     $file = get_template_directory() . '/inc/request-gateway.php';
     if (is_readable($file)) {
@@ -74,8 +75,8 @@ function bazar_req_filter_gateways($g) {
   if (!is_array($g)) return $g;
   if (is_admin() && !wp_doing_ajax()) return $g;
   $pay = function_exists('is_wc_endpoint_url') && is_wc_endpoint_url('order-pay');
-  if ($pay || !bazar_req_on()) { unset($g['bazar_request']); return $g; }
-  if (isset($g['bazar_request'])) return array('bazar_request' => $g['bazar_request']);
+  if ($pay || (!bazar_req_on() && !bazar_on('pay_request'))) { unset($g['bazar_request']); return $g; }
+  if (bazar_req_on() && isset($g['bazar_request'])) return array('bazar_request' => $g['bazar_request']);
   return $g;
 }
 

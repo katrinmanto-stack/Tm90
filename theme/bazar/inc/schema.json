@@ -219,6 +219,14 @@
       "default": false
     },
     {
+      "key": "customer_app_on",
+      "group": "header",
+      "type": "toggle",
+      "label": "وب‌اپ مشتریان و میان‌برهای خرید",
+      "help": "اگر افزونه وب‌اپ دیگری فعال است این گزینه را خاموش نگه دارید.",
+      "default": false
+    },
+    {
       "key": "tabbar_on",
       "group": "header",
       "type": "toggle",
@@ -371,8 +379,12 @@
       "group": "home",
       "type": "sections",
       "label": "بخش‌های صفحه اصلی",
-      "help": "ترتیب را با فلش‌ها عوض کنید و بخش‌های اضافه را خاموش کنید.",
+      "help": "بخش‌ها را بکشید یا با فلش جابه‌جا کنید. نتیجه را در پیش‌نمایش ببینید.",
       "options": [
+        [
+          "hero",
+          "معرفی و بنرهای اصلی"
+        ],
         [
           "categories",
           "دسته‌بندی‌ها"
@@ -396,6 +408,10 @@
       ],
       "default": [
         {
+          "id": "hero",
+          "on": true
+        },
+        {
           "id": "categories",
           "on": true
         },
@@ -416,6 +432,56 @@
           "on": true
         }
       ]
+    },
+    {
+      "key": "studio_style",
+      "group": "home",
+      "type": "select",
+      "label": "سبک فروشگاه",
+      "help": "آفتاب شامل ویترین زرد، پرفروش‌های سرخابی و منوی شناور موبایل است. برای بازگشت، سبک قبلی را انتخاب کنید.",
+      "default": "atelier",
+      "options": [
+        [
+          "atelier",
+          "نگارخانه"
+        ],
+        [
+          "minimal",
+          "ساده"
+        ],
+        [
+          "classic",
+          "کلاسیک"
+        ],
+        [
+          "sunrise",
+          "آفتاب"
+        ],
+        [
+          "diamond",
+          "الماس"
+        ],
+        [
+          "sea",
+          "اقیانوس"
+        ],
+        [
+          "bloom",
+          "شکوفه"
+        ],
+        [
+          "midnight",
+          "نیمه‌شب"
+        ]
+      ]
+    },
+    {
+      "key": "studio_blocks",
+      "group": "home",
+      "type": "studio",
+      "label": "بخش‌های سفارشی",
+      "default": [],
+      "help": "تا ۲۰ بخش. زمان‌ها به وقت وردپرس هستند. در پیش‌نمایش، بازه زمانی نادیده گرفته می‌شود. اگر بخش مرجع خاموش باشد، بخش وابسته به آن هم پنهان می‌شود."
     },
     {
       "key": "banners",
@@ -966,9 +1032,9 @@
       "section": "صفحه‌ی پرداخت",
       "group": "shop",
       "type": "toggle",
-      "label": "پرداخت مرحله‌ای (مشخصات ← آدرس ← پرداخت)",
+      "label": "مراحل فرم پرداخت کلاسیک",
       "default": true,
-      "help": "فیلدهای پرداخت در سه مرحله نشان داده می‌شود: ۱) نام و تلفن، ۲) آدرس و کد پستی، ۳) مرور و پرداخت. فقط با چک‌اوت کلاسیک ووکامرس کار می‌کند؛ با چک‌اوت بلوکی خودکار غیرفعال می‌ماند."
+      "help": "حرکت بین مشخصات، نشانی و پرداخت. در پرداخت بلوکی اجرا نمی‌شود."
     },
     {
       "key": "co_email_optional",
@@ -1147,30 +1213,532 @@
       "default": true,
       "help": "اگر فایل فونت را روی هاست نگذاشته‌اید، بدون این گزینه سایت با فونت پیش‌فرض دستگاه نمایش داده می‌شود. اگر فونت‌ها را در پوشه‌ی assets/fonts گذاشتید، این را خاموش کنید."
     },
-    {"key": "promo_end", "group": "home", "type": "text", "label": "پایان شمارش معکوس بنر تخفیف", "default": "", "max": 20, "help": "تاریخ میلادی، مثل 2026-12-30 23:59. خالی = بدون تایمر."},
-    {"key": "free_ship_min", "section": "ترغیب به خرید در سبد", "group": "shop", "type": "text", "label": "حداقل خرید برای ارسال رایگان (به واحد پول فروشگاه)", "default": "0", "max": 15, "help": "۰ = خاموش."},
-    {"key": "free_ship_apply", "group": "shop", "type": "toggle", "label": "رایگان کردن ارزان‌ترین روش ارسال پس از رسیدن به حد", "default": true},
-    {"key": "upsell_cart_on", "group": "shop", "type": "toggle", "label": "پیشنهاد تکمیل سبد خرید", "default": true},
-    {"key": "wheel_on", "group": "engage", "type": "toggle", "label": "فعال‌سازی گردونه‌ی شانس", "default": false, "section": "گردونه‌ی شانس"},
-    {"key": "wheel_title", "group": "engage", "type": "text", "label": "تیتر گردونه", "default": "شانست را امتحان کن", "max": 60},
-    {"key": "wheel_prizes", "group": "engage", "type": "textarea", "label": "جایزه‌ها", "default": "۵٪ تخفیف | درصد | 5 | 25\nارسال رایگان | ارسال | 0 | 10\n۱۰٪ تخفیف | درصد | 10 | 15\nپوچ | پوچ | 0 | 20\n۵۰ هزار | مبلغ | 50000 | 10\n۱۵٪ تخفیف | درصد | 15 | 8\n۱۰۰ هزار | مبلغ | 100000 | 2\nدفعه‌ی بعد | پوچ | 0 | 10", "max": 600, "help": "هر خط: عنوان | درصد یا مبلغ یا ارسال یا پوچ | مقدار | وزن شانس. بین ۲ تا ۸ خط."},
-    {"key": "wheel_cap", "group": "engage", "type": "number", "label": "سقف کوپن در هر روز", "default": 20, "min": 1, "max": 500, "step": 1},
-    {"key": "wheel_hours", "group": "engage", "type": "number", "label": "مهلت استفاده (ساعت)", "default": 24, "min": 1, "max": 168, "step": 1},
-    {"key": "wheel_min_cart", "group": "engage", "type": "text", "label": "حداقل مبلغ سبد (۰ = بدون حد)", "default": "0", "max": 15},
-    {"key": "wheel_secret", "group": "engage", "type": "text", "label": "کد مخفی پیج (اختیاری)", "default": "", "max": 30},
-    {"key": "wheel_social_url", "group": "engage", "type": "url", "label": "لینک پیج (اختیاری)", "default": ""},
-    {"key": "bento_on", "group": "home", "type": "toggle", "label": "ویترین بنتو (۴ دسته‌ی پرمحصول)", "default": true},
-    {"key": "bento_title", "group": "home", "type": "text", "label": "تیتر ویترین بنتو", "default": "انتخاب بر اساس نیاز شما", "max": 40},
-    {"key": "vis_live_search", "group": "shop", "type": "toggle", "label": "جستجوی زنده", "default": true, "section": "تجربه‌ی کاربری"},
-    {"key": "vis_quick_view", "group": "shop", "type": "toggle", "label": "نمای سریع محصول", "default": true},
-    {"key": "vis_hover_img", "group": "shop", "type": "toggle", "label": "عکس دوم هنگام هاور", "default": true},
-    {"key": "vis_specs_table", "group": "shop", "type": "toggle", "label": "جدول مشخصات فنی", "default": true},
-    {"key": "vis_quick_filters", "group": "shop", "type": "toggle", "label": "فیلتر سریع فروشگاه", "default": true},
-    {"key": "gold_style", "group": "home", "type": "toggle", "label": "پوسته‌ی طلایی (طرح جدید)", "default": true, "section": "پوسته‌ی طلایی"},
-    {"key": "gold_dark", "group": "home", "type": "toggle", "label": "دکمه‌ی حالت تاریک", "default": true},
-    {"key": "gold_splash", "group": "home", "type": "toggle", "label": "صفحه‌ی خوش‌آمد (یک‌بار در هر بازدید)", "default": true},
-    {"key": "gold_stats", "group": "home", "type": "textarea", "label": "آمار صفحه‌ی اصلی", "default": "", "max": 300, "help": "هر خط: عدد | عنوان. فقط آمار واقعی بنویسید. خالی = پنهان."},
-    {"key": "pay_request", "group": "shop", "type": "toggle", "label": "روش «ثبت درخواست خرید»", "default": false, "section": "تسویه‌حساب"},
-    {"key": "checkout_steps", "group": "shop", "type": "toggle", "label": "صفحه‌ی پرداخت جدید (سه‌مرحله‌ای)", "default": false}
+    {
+      "key": "promo_end",
+      "group": "home",
+      "type": "text",
+      "label": "پایان شمارش معکوس بنر تخفیف",
+      "default": "",
+      "max": 20,
+      "help": "تاریخ میلادی، مثل 2026-12-30 23:59. خالی = بدون تایمر."
+    },
+    {
+      "key": "free_ship_min",
+      "section": "ترغیب به خرید در سبد",
+      "group": "shop",
+      "type": "text",
+      "label": "حداقل خرید برای ارسال رایگان (به واحد پول فروشگاه)",
+      "default": "0",
+      "max": 15,
+      "help": "۰ = خاموش."
+    },
+    {
+      "key": "free_ship_apply",
+      "group": "shop",
+      "type": "toggle",
+      "label": "رایگان کردن ارزان‌ترین روش ارسال پس از رسیدن به حد",
+      "default": true
+    },
+    {
+      "key": "upsell_cart_on",
+      "group": "shop",
+      "type": "toggle",
+      "label": "پیشنهاد تکمیل سبد خرید",
+      "default": true
+    },
+    {
+      "key": "wheel_on",
+      "group": "engage",
+      "type": "toggle",
+      "label": "فعال‌سازی گردونه‌ی شانس",
+      "default": false,
+      "section": "گردونه‌ی شانس"
+    },
+    {
+      "key": "wheel_title",
+      "group": "engage",
+      "type": "text",
+      "label": "تیتر گردونه",
+      "default": "شانست را امتحان کن",
+      "max": 60
+    },
+    {
+      "group": "engage",
+      "key": "wheel_otp",
+      "type": "toggle",
+      "label": "تأیید پیامکی با کاوه‌نگار (نیازمند تنظیم سرویس)",
+      "default": true
+    },
+    {
+      "group": "engage",
+      "key": "wheel_bonus",
+      "type": "toggle",
+      "label": "یک فرصت اضافه برای هر سفارش معتبر ۳۰ روز اخیر",
+      "default": false
+    },
+    {
+      "key": "wheel_prizes",
+      "group": "engage",
+      "type": "textarea",
+      "label": "جایزه‌ها",
+      "default": "۵٪ تخفیف | درصد | 5 | 25\nارسال رایگان | ارسال | 0 | 10\n۱۰٪ تخفیف | درصد | 10 | 15\nپوچ | پوچ | 0 | 20\n۵۰ هزار | مبلغ | 50000 | 10\n۱۵٪ تخفیف | درصد | 15 | 8\n۱۰۰ هزار | مبلغ | 100000 | 2\nدفعه‌ی بعد | پوچ | 0 | 10",
+      "max": 600,
+      "help": "۲ تا ۸ خط · عنوان | نوع | مقدار | وزن از ۱ تا ۱۰۰۰۰ | سقف کل اختیاری (صفر نامحدود). نوع درصد تا ۹۰، مبلغ، اعتبار، کالا با شناسه محصول ساده، ارسال یا پوچ با مقدار صفر."
+    },
+    {
+      "key": "wheel_cap",
+      "group": "engage",
+      "type": "number",
+      "label": "سقف کوپن در هر روز",
+      "default": 20,
+      "min": 1,
+      "max": 500,
+      "step": 1
+    },
+    {
+      "key": "wheel_hours",
+      "group": "engage",
+      "type": "number",
+      "label": "مهلت استفاده (ساعت)",
+      "default": 24,
+      "min": 1,
+      "max": 168,
+      "step": 1
+    },
+    {
+      "key": "wheel_min_cart",
+      "group": "engage",
+      "type": "text",
+      "label": "حداقل مبلغ سبد (۰ = بدون حد)",
+      "default": "0",
+      "max": 15
+    },
+    {
+      "key": "wheel_secret",
+      "group": "engage",
+      "type": "text",
+      "label": "کد مخفی پیج (اختیاری)",
+      "default": "",
+      "max": 30
+    },
+    {
+      "key": "wheel_social_url",
+      "group": "engage",
+      "type": "url",
+      "label": "لینک پیج (اختیاری)",
+      "default": ""
+    },
+    {
+      "key": "bento_on",
+      "group": "home",
+      "type": "toggle",
+      "label": "ویترین بنتو (۴ دسته‌ی پرمحصول)",
+      "default": true
+    },
+    {
+      "key": "bento_title",
+      "group": "home",
+      "type": "text",
+      "label": "تیتر ویترین بنتو",
+      "default": "انتخاب بر اساس نیاز شما",
+      "max": 40
+    },
+    {
+      "key": "vis_live_search",
+      "group": "shop",
+      "type": "toggle",
+      "label": "جستجوی زنده",
+      "default": true,
+      "section": "تجربه‌ی کاربری"
+    },
+    {
+      "key": "vis_quick_view",
+      "group": "shop",
+      "type": "toggle",
+      "label": "نمای سریع محصول",
+      "default": true
+    },
+    {
+      "key": "vis_hover_img",
+      "group": "shop",
+      "type": "toggle",
+      "label": "عکس دوم هنگام هاور",
+      "default": true
+    },
+    {
+      "key": "vis_specs_table",
+      "group": "shop",
+      "type": "toggle",
+      "label": "جدول مشخصات فنی",
+      "default": true
+    },
+    {
+      "key": "vis_quick_filters",
+      "group": "shop",
+      "type": "toggle",
+      "label": "فیلتر سریع فروشگاه",
+      "default": true
+    },
+    {
+      "key": "gold_style",
+      "group": "home",
+      "type": "toggle",
+      "label": "پوسته‌ی طلایی (طرح جدید)",
+      "default": true,
+      "section": "پوسته‌ی طلایی"
+    },
+    {
+      "key": "gold_dark",
+      "group": "home",
+      "type": "toggle",
+      "label": "دکمه‌ی حالت تاریک",
+      "default": true
+    },
+    {
+      "key": "gold_splash",
+      "group": "home",
+      "type": "toggle",
+      "label": "صفحه‌ی خوش‌آمد (یک‌بار در هر بازدید)",
+      "default": false
+    },
+    {
+      "key": "gold_stats",
+      "group": "home",
+      "type": "textarea",
+      "label": "آمار صفحه‌ی اصلی",
+      "default": "",
+      "max": 300,
+      "help": "هر خط: عدد | عنوان. فقط آمار واقعی بنویسید. خالی = پنهان."
+    },
+    {
+      "key": "pay_request",
+      "group": "shop",
+      "type": "toggle",
+      "label": "روش «ثبت درخواست خرید»",
+      "default": false,
+      "section": "تسویه‌حساب",
+      "help": "گزینه اختیاری در پرداخت کلاسیک. اگر ثبت درخواست به جای پرداخت فعال باشد، اولویت با آن است."
+    },
+    {
+      "key": "checkout_steps",
+      "group": "shop",
+      "type": "toggle",
+      "label": "چیدمان فشرده و نشانی مشترک پرداخت کلاسیک",
+      "default": false,
+      "help": "ظاهر و فیلدهای فرم را تغییر می‌دهد. مرحله‌بندی جداگانه تنظیم می‌شود. در این حالت نشانی ارسال همان صورتحساب است."
+    },
+    {
+      "key": "sg8_season",
+      "label": "تم مناسبتی",
+      "type": "select",
+      "default": "0",
+      "group": "home",
+      "options": [
+        [
+          "0",
+          "اصلی"
+        ],
+        [
+          "1",
+          "نوروز"
+        ],
+        [
+          "2",
+          "یلدا"
+        ],
+        [
+          "3",
+          "جمعه‌سیاه"
+        ]
+      ],
+      "section": "ویترین ۸"
+    },
+    {
+      "key": "sg8_header",
+      "label": "سربرگ",
+      "type": "select",
+      "default": "0",
+      "group": "home",
+      "options": [
+        [
+          "0",
+          "اصلی"
+        ],
+        [
+          "1",
+          "جمع‌شونده"
+        ],
+        [
+          "2",
+          "شیشه‌ای"
+        ]
+      ],
+      "section": "چیدمان"
+    },
+    {
+      "key": "sg8_footer",
+      "label": "پاورقی",
+      "type": "select",
+      "default": "0",
+      "group": "home",
+      "options": [
+        [
+          "0",
+          "اصلی"
+        ],
+        [
+          "1",
+          "روشن"
+        ],
+        [
+          "2",
+          "تیره"
+        ]
+      ]
+    },
+    {
+      "key": "sg8_card",
+      "label": "کارت کالا",
+      "type": "select",
+      "default": "0",
+      "group": "home",
+      "options": [
+        [
+          "0",
+          "اصلی"
+        ],
+        [
+          "1",
+          "تخت"
+        ],
+        [
+          "2",
+          "برجسته"
+        ]
+      ]
+    },
+    {
+      "key": "sg8_motion",
+      "label": "حرکت بنر، بارگذاری و سبد",
+      "type": "toggle",
+      "default": true,
+      "group": "home",
+      "section": "امکانات نسخه ۸"
+    },
+    {
+      "key": "sg8_stories",
+      "label": "استوری محصولات",
+      "type": "toggle",
+      "default": true,
+      "group": "home"
+    },
+    {
+      "key": "sg8_needs",
+      "label": "خرید بر اساس نیاز",
+      "type": "toggle",
+      "default": true,
+      "group": "home"
+    },
+    {
+      "key": "sg8_search",
+      "label": "جستجوی کد، تاریخچه و پیشنهاد",
+      "type": "toggle",
+      "default": true,
+      "group": "home"
+    },
+    {
+      "key": "sg8_voice",
+      "label": "جستجوی صوتی در مرورگر سازگار",
+      "type": "toggle",
+      "default": false,
+      "group": "home"
+    },
+    {
+      "key": "sg8_recent",
+      "label": "آخرین بازدیدها در همین مرورگر",
+      "type": "toggle",
+      "default": true,
+      "group": "home"
+    },
+    {
+      "key": "sg8_media",
+      "label": "ویدئو، مشخصات، رنگ و تاریخچه قیمت",
+      "type": "toggle",
+      "default": true,
+      "group": "home"
+    },
+    {
+      "key": "sg8_fast",
+      "label": "خرید سریع",
+      "type": "toggle",
+      "default": true,
+      "group": "home"
+    },
+    {
+      "key": "sg8_account",
+      "label": "سفارش و چاپ رسید",
+      "type": "toggle",
+      "default": true,
+      "group": "home"
+    },
+    {
+      "key": "sg8_guide",
+      "label": "راهنمای خرید براساس بودجه و کاربرد",
+      "type": "toggle",
+      "default": true,
+      "group": "home"
+    },
+    {
+      "key": "sg8_ids",
+      "label": "شناسه محصولات استوری با ویرگول",
+      "type": "text",
+      "default": "",
+      "group": "home",
+      "max": 160,
+      "help": "در صورت خالی بودن، جدیدترین محصولات نمایش داده می‌شوند."
+    },
+    {
+      "key": "sg8_tags",
+      "label": "برچسب‌های خرید بر اساس نیاز، هر خط یک نام",
+      "type": "textarea",
+      "default": "مناسب هدیه\nسفر\nخانه هوشمند\nخودرو\nزیبایی\nگجت\nانتخاب ویژه",
+      "group": "home",
+      "max": 500
+    },
+    {
+      "key": "sg8_popular",
+      "label": "پیشنهاد جستجو، با ویرگول",
+      "type": "text",
+      "default": "",
+      "group": "home",
+      "max": 200
+    },
+    {
+      "key": "sg8_days",
+      "label": "حداقل روز تا تحویل، صفر برای مخفی کردن",
+      "type": "number",
+      "default": 0,
+      "group": "home",
+      "min": 0,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "key": "sg8_tier",
+      "label": "تخفیف تعدادی کالای ساده با قیمت عادی",
+      "type": "toggle",
+      "default": false,
+      "group": "home",
+      "help": "هر ردیف کالای ساده با قیمت عادی در سبد و سفارش تلفنی. با کوپن قابل جمع است."
+    },
+    {
+      "key": "sg8_qty",
+      "label": "حداقل تعداد",
+      "type": "number",
+      "default": 3,
+      "group": "home",
+      "min": 1,
+      "max": 1000,
+      "step": 1
+    },
+    {
+      "key": "sg8_rate",
+      "label": "درصد تخفیف",
+      "type": "number",
+      "default": 5,
+      "group": "home",
+      "min": 1,
+      "max": 50,
+      "step": 1
+    },
+    {
+      "key": "sg8_alerts",
+      "label": "خبر کاهش قیمت برای اعضا با درخواست مشتری",
+      "type": "toggle",
+      "default": false,
+      "group": "home"
+    },
+    {
+      "key": "sg8_return",
+      "label": "درخواست مرجوعی برای سفارش تکمیل‌شده",
+      "type": "toggle",
+      "default": false,
+      "group": "home"
+    },
+    {
+      "key": "sg8_points",
+      "label": "امتیاز نظر تأییدشده خریدار",
+      "type": "toggle",
+      "default": false,
+      "group": "home"
+    },
+    {
+      "key": "sg8_qa",
+      "label": "پرسش و پاسخ در صفحه محصول",
+      "type": "toggle",
+      "default": false,
+      "group": "home"
+    },
+    {
+      "key": "sg8_remind",
+      "label": "یادآوری یک‌باره سبد با رضایت عضو",
+      "type": "toggle",
+      "default": false,
+      "group": "home"
+    },
+    {
+      "key": "sg8_addresses",
+      "label": "دفتر نشانی اعضا در پرداخت کلاسیک",
+      "type": "toggle",
+      "default": false,
+      "group": "home"
+    },
+    {
+      "key": "sg8_packs",
+      "label": "پیشنهاد خرید مشترک از محصولات مکمل",
+      "type": "toggle",
+      "default": false,
+      "group": "home"
+    },
+    {
+      "key": "sg8_first",
+      "label": "کد کوپن اولین خرید اعضا",
+      "type": "text",
+      "max": 80,
+      "default": "",
+      "group": "home",
+      "help": "کد کوپن جداگانه ووکامرس با محدودیت یک بار برای هر مشتری. کوپن تنها برای حساب واجد شرایط قابل استفاده است."
+    },
+    {
+      "key": "sg8_birthday",
+      "label": "کد کوپن روز تولد اعضا",
+      "type": "text",
+      "max": 80,
+      "default": "",
+      "group": "home",
+      "help": "کد کوپن جداگانه ووکامرس با محدودیت یک بار برای هر مشتری. کوپن تنها برای حساب واجد شرایط قابل استفاده است."
+    },
+    {
+      "key": "sg8_photo",
+      "label": "عکس دیدگاه خریدار تأییدشده با بررسی مدیر",
+      "type": "toggle",
+      "default": false,
+      "group": "shop"
+    },
+    {
+      "key": "sg8_filters",
+      "label": "فیلتر ویژگی کالاهای صفحه دسته",
+      "type": "toggle",
+      "default": false,
+      "group": "shop"
+    },
+    {
+      "key": "sg8_advisor",
+      "label": "پیشنهاد هوشمند برای اعضا",
+      "type": "toggle",
+      "default": false,
+      "group": "home",
+      "help": "سرویس OpenAI هزینه دارد. حداکثر پنج درخواست روزانه برای هر عضو."
+    }
   ]
 }

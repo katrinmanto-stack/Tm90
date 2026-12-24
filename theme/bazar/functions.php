@@ -1,12 +1,12 @@
 <?php
 if (!defined('ABSPATH')) exit;
-define('BAZAR_V', '4.34.0');
+define('BAZAR_V', '9.3.0-beta.1');
 
 /*
  * ماژول‌های تنظیمات (inc/): هر کدام جداگانه و امن بارگذاری می‌شوند؛
  * اگر یکی خطا داشت (مثلاً سینتکس)، قالب با تنظیمات پیش‌فرض کار می‌کند و سایت سفید نمی‌شود.
  */
-foreach (array('settings', 'rest', 'customizer', 'extras', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges', 'customers', 'coupons', 'reviews', 'catalog', 'feed', 'push', 'persuade', 'wheel', 'shopui', 'gold', 'checkout') as $bz_part) {
+foreach (array('settings', 'customer-app', 'studio', 'rest', 'management', 'customizer', 'extras', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges', 'customers', 'coupons', 'reviews', 'catalog', 'feed', 'alerts91', 'push', 'persuade', 'festival93', 'wheel', 'shopui', 'gold', 'checkout', 'v8') as $bz_part) {
   $bz_file = get_template_directory() . '/inc/' . $bz_part . '.php';
   if (!is_readable($bz_file)) continue;
   try {
@@ -78,6 +78,7 @@ function bazar_benefits() {
 
 function bazar_icon($n, $c = '') {
   static $p = [
+    'eye'=>'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
     'search'=>'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5','user'=>'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',
     'bag'=>'M6 8h12l1 13H5zM9 8V6a3 3 0 0 1 6 0v2','menu'=>'M4 6h16M4 12h16M4 18h16','home'=>'M3 11l9-8 9 8v10h-6v-6H9v6H3z',
     'grid'=>'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','close'=>'M6 6l12 12M18 6L6 18','arrow'=>'M15 6l-6 6 6 6',
@@ -87,7 +88,7 @@ function bazar_icon($n, $c = '') {
   return '<svg class="ic '.$c.'" viewBox="0 0 24 24" aria-hidden="true"><path d="'.($p[$n] ?? '').'"/></svg>';
 }
 
-function bazar_cart_badge() { $n = bazar_cart_count(); $t = (function_exists('bazar_fa_digits_on') && bazar_fa_digits_on()) ? bazar_fa_digits($n) : $n; return '<b class="cart-count'.($n ? '' : ' is-zero').'">'.$t.'</b>'; }
+function bazar_cart_badge() { $n = bazar_cart_count(); $t = (function_exists('bazar_fa_digits_on') && bazar_fa_digits_on()) ? bazar_fa_digits($n) : $n; return '<b data-bazar-cart class="cart-count'.($n ? '' : ' is-zero').'">'.$t.'</b>'; }
 function bazar_account_url() { return function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : wp_login_url(); }
 function bazar_shop_url()    { return function_exists('wc_get_page_id') ? get_permalink(wc_get_page_id('shop')) : home_url('/'); }
 function bazar_cart_count()  { return function_exists('WC') && WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0; }
@@ -126,20 +127,28 @@ add_action('widgets_init', function () {
 });
 
 add_action('wp_enqueue_scripts', function () {
-  if (bazar_on('gfonts')) wp_enqueue_style('bazar-gfonts', 'https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@100..900&display=swap', [], null);
+  if (bazar_on('gfonts') && (!is_readable(get_template_directory().'/assets/fonts/Vazirmatn-Variable.woff2') || !is_readable(get_template_directory().'/assets/fonts/Lalezar-Regular.woff2'))) wp_enqueue_style('bazar-gfonts', 'https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@100..900&display=swap', [], null);
   wp_enqueue_style('bazar', get_stylesheet_uri(), [], BAZAR_V);
   wp_enqueue_script('bazar', get_template_directory_uri().'/assets/main.js', [], BAZAR_V, true);
+  if (bazar_opt('studio_style') === 'sunrise') {
+    wp_enqueue_style('bazar-sunrise',get_template_directory_uri().'/assets/sunrise.css',['bazar'],BAZAR_V);
+    if (function_exists('is_product') && is_product()) {
+      wp_enqueue_style('bazar-sun-product',get_template_directory_uri().'/assets/sun-product.css',['bazar-sunrise'],BAZAR_V);
+      wp_enqueue_script('bazar-sun-product',get_template_directory_uri().'/assets/sun-product.js',['jquery','bazar'],BAZAR_V,true);
+    }
+    wp_enqueue_script('bazar-sunrise',get_template_directory_uri().'/assets/sunrise.js',['bazar'],BAZAR_V,true);
+  }
 }, 20);
 
 add_action('wp_head', function () {
   echo '<script>if(/BazarApp/.test(navigator.userAgent))document.documentElement.classList.add("in-app")</script>';
-  if (bazar_on('gfonts')) echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
-  foreach (['Vazirmatn-Variable.woff2','Lalezar-Regular.woff2'] as $f)
+  if (bazar_on('gfonts') && (!is_readable(get_template_directory().'/assets/fonts/Vazirmatn-Variable.woff2') || !is_readable(get_template_directory().'/assets/fonts/Lalezar-Regular.woff2'))) echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
+  foreach (is_front_page()?['Vazirmatn-Variable.woff2','Lalezar-Regular.woff2']:['Vazirmatn-Variable.woff2'] as $f)
     if (file_exists(get_template_directory().'/assets/fonts/'.$f)) echo '<link rel="preload" href="'.esc_url(get_template_directory_uri().'/assets/fonts/'.$f).'" as="font" type="font/woff2" crossorigin>';
 }, 1);
 
 add_filter('woocommerce_add_to_cart_fragments', function ($f) {
-  $f['b.cart-count'] = bazar_cart_badge();
+  $f['b[data-bazar-cart]'] = bazar_cart_badge();
   return $f;
 });
 
@@ -147,10 +156,19 @@ add_action('wp_footer', function () {
   if (!function_exists('is_product') || !is_product() || !bazar_on('sticky_atc')) return;
   $p = wc_get_product(get_queried_object_id());
   if (!$p) return;
+  if (bazar_opt('studio_style') === 'sunrise' && $p->is_type(['simple','variable'])) {
+    if ($p->is_in_stock() && $p->is_purchasable() && !post_password_required($p->get_id())) {
+      require get_template_directory().'/inc/sun-buy.php';
+    }
+    return;
+  }
   echo '<div class="satc" hidden><div class="wrap"><span class="satc-t">'.esc_html($p->get_name()).'</span><span>'.wp_kses_post($p->get_price_html()).'</span><button class="btn" data-atc type="button">'.esc_html(bazar_or('atc_label', 'افزودن به سبد')).'</button></div></div>';
 });
 
-add_action('after_switch_theme', function () {
-  if (!taxonomy_exists('product_cat')) return;
-  foreach (['لباس زنانه','اکسسوری','گجت'] as $n) if (!term_exists($n, 'product_cat')) wp_insert_term($n, 'product_cat');
+// Keep custom store placeholders and product photography intact.
+add_filter('woocommerce_placeholder_img_src', function ($src) {
+  if (is_admin() || (defined('REST_REQUEST') && REST_REQUEST)) return $src;
+  $path = wp_parse_url($src, PHP_URL_PATH);
+  if (!is_string($path) || !preg_match('~/(?:woocommerce-placeholder(?:-\d+x\d+)?|woocommerce/assets/images/placeholder)\.(?:webp|png)$~i', $path)) return $src;
+  return get_template_directory_uri() . '/assets/no-photo.svg';
 });

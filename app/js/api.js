@@ -25,9 +25,12 @@ function b64(str) {
 }
 
 function urlFor(conn, route, query) {
-  const q = query ? new URLSearchParams(query).toString() : '';
-  if (conn.restStyle === 'plain') return `${conn.site}/?rest_route=${route}${q ? '&' + q : ''}`;
-  return `${conn.site}/wp-json${route}${q ? '?' + q : ''}`;
+  const [path, raw='']=route.split('?',2);
+  const params=new URLSearchParams(raw);
+  for(const [k,v] of Object.entries(query||{}))params.set(k,v);
+  const q=params.toString();
+  if(conn.restStyle==='plain')return conn.site+'/?rest_route='+path+(q?'&'+q:'');
+  return conn.site+'/wp-json'+path+(q?'?'+q:'');
 }
 
 const MESSAGES = {
@@ -35,7 +38,13 @@ const MESSAGES = {
   403: 'این کاربر دسترسی مدیر ندارد (یا هاست هدر Authorization را حذف می‌کند؛ راهنمای README را ببینید).',
 };
 
-export async function call(conn, route, { method = 'GET', body, auth = true, query, headers = {} } = {}) {
+const metaRequests=new WeakMap();
+export function call(conn,route,opts={}){
+  if(route!=='/bazar/v1/orders/meta'||(opts.method||'GET')!=='GET'||opts.query||opts.auth===false)return request(conn,route,opts);
+  if(!metaRequests.has(conn))metaRequests.set(conn,request(conn,route,opts).finally(()=>metaRequests.delete(conn)));
+  return metaRequests.get(conn);
+}
+async function request(conn, route, { method = 'GET', body, auth = true, query, headers = {} } = {}) {
   const h = { Accept: 'application/json', ...headers };
   if (auth) h.Authorization = 'Basic ' + b64(`${conn.user}:${conn.pass}`);
   let payload;
@@ -57,7 +66,7 @@ export async function call(conn, route, { method = 'GET', body, auth = true, que
 
   if (!res.ok) {
     let msg = MESSAGES[res.status] || (data && data.message) || `خطای سرور (${res.status})`;
-    if (res.status === 404 && route.startsWith('/bazar/')) msg = 'قالب بازار نسخه‌ی ۴ روی این سایت فعال نیست (یا پیوند یکتا مشکل دارد).';
+    if (res.status === 404 && route.startsWith('/bazar/')) msg = 'مسیر در دسترس نیست. نسخهٔ قالب، افزونه و پیوندهای یکتا را بررسی کنید.';
     throw new ApiError(msg, { status: res.status, code: (data && data.code) || '', data: (data && data.data) || null });
   }
   if (data === null) throw new ApiError('پاسخ نامعتبر از سایت (احتمالاً REST API مسدود یا ریدایرکت شده).', { status: res.status, code: 'bad_response' });

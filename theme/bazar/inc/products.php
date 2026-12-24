@@ -154,6 +154,8 @@ function bazar_prod_present($p, $full = false) {
     'seo_set'       => ($seo['title'] !== '' && $seo['desc'] !== ''),
   );
   if ($full) {
+    $out['video8'] = (string)$p->get_meta('_sg8_video');
+    $out['qa8'] = (string)$p->get_meta('_sg8_qa');
     $out['description']       = (string) $p->get_description();
     $out['short_description'] = (string) $p->get_short_description();
     $out['gallery']           = array_map('bazar_prod_img', $p->get_gallery_image_ids());
@@ -187,6 +189,12 @@ function bazar_prod_apply($p, $in) {
     }
     if (isset($in['short_description'])) $p->set_short_description(wp_kses_post((string) $in['short_description']));
     if (isset($in['description']))       $p->set_description(wp_kses_post((string) $in['description']));
+    if (isset($in['video8'])) {
+      $url=trim((string)$in['video8']);
+      if ($url!=='' && !preg_match('~^https://.+[.]mp4(?:[?].*)?$~i',$url)) return new WP_Error('sg8_video','نشانی فایل MP4 روی HTTPS لازم است.', ['status'=>400]);
+      $p->update_meta_data('_sg8_video',esc_url_raw($url,['https']));
+    }
+    if (isset($in['qa8'])) $p->update_meta_data('_sg8_qa',sanitize_textarea_field((string)$in['qa8']));
     if (isset($in['sku'])) $p->set_sku(wc_clean((string) $in['sku']));
 
     if ($p->is_type('simple') || $p->is_type('external')) {
@@ -322,13 +330,24 @@ function bazar_prod_rest_list($req) {
   $cat = (int) $req->get_param('category');
   if ($cat > 0) $args['tax_query'] = array(array('taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => array($cat)));
 
+  $below=$req->get_param('stock_below');
+  if($below!==null){
+    if(!is_scalar($below)||!preg_match('/^[0-9]{1,7}$/D',(string)$below))return new WP_Error('sg9_threshold','عدد موجودی معتبر نیست.', ['status'=>400]);
+    $args['meta_query']=[['key'=>'_manage_stock','value'=>'yes'],['key'=>'_stock','compare'=>'!=','value'=>''],['key'=>'_stock','value'=>(int)$below,'type'=>'NUMERIC','compare'=>'<']];
+  }
+  $args['orderby']=['date'=>'DESC','ID'=>'DESC'];
+  if($req->get_param('count_only')){
+    $args['fields']='ids';$args['posts_per_page']=1;
+    $q=new WP_Query($args);
+    return rest_ensure_response(['total'=>(int)$q->found_posts]);
+  }
   $q = new WP_Query($args);
   $items = array();
   foreach ($q->posts as $post) {
     $p = wc_get_product($post);
     if ($p) $items[] = bazar_prod_present($p);
   }
-  return rest_ensure_response(array('items' => $items, 'total' => (int) $q->found_posts, 'pages' => (int) $q->max_num_pages, 'page' => $page));
+  return rest_ensure_response(array('items' => $items, 'stock_filter'=>$below!==null, 'total' => (int) $q->found_posts, 'pages' => (int) $q->max_num_pages, 'page' => $page));
 }
 
 function bazar_prod_rest_get($req) {

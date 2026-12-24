@@ -120,6 +120,7 @@ function benefits(f, v, set) {
 
 /* ---------- ترتیب و نمایش بخش‌های صفحه ---------- */
 function sections(f, v, set) {
+  let dragging = -1;
   const names = Object.fromEntries((f.options || []).map(([id, label]) => [id, label]));
   let list = (Array.isArray(v) ? v : []).map((x) => ({ ...x }));
   const box = h('div', { class: 'list' });
@@ -129,7 +130,18 @@ function sections(f, v, set) {
     const sw = h('input', { type: 'checkbox', role: 'switch', 'aria-label': names[row.id] });
     sw.checked = !!row.on;
     sw.addEventListener('change', () => { row.on = sw.checked; emit(); li.classList.toggle('off', !row.on); });
-    const li = h('div', { class: 'li sec' + (row.on ? '' : ' off') },
+    const li = h('div', { class: 'li sec layout-block' + (row.on ? '' : ' off'),
+      draggable:'true',
+      ondragstart:e=>{ dragging=i; e.dataTransfer.setData('text/plain',row.id); },
+      ondragend:()=>{ dragging=-1; },
+      ondragover:e=>{ if(dragging>=0) e.preventDefault(); },
+      ondrop:e=>{
+        e.preventDefault();
+        if(dragging<0) return;
+        list.splice(i,0,list.splice(dragging,1)[0]);
+        dragging=-1; emit(); draw();
+      } },
+      h('span',{class:'layout-icon '+row.id,'aria-hidden':'true'}, Array.from({length:row.id==='hero'?1:row.id==='promo'?2:3},()=>h('i'))),
       h('span', { class: 'li-n' }, names[row.id] || row.id),
       h('div', { class: 'li-a' },
         h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'بالا', disabled: i === 0, onclick: () => move(i, -1) }, icon('up', 18)),
@@ -223,7 +235,7 @@ function menu(f, v, set, ctx) {
   return h('div', { class: 'row-actions' }, box, h('div', { class: 'btnrow' }, add, defs.length ? sug : ''));
 }
 
-const RENDERERS = { toggle, select, number, color, image, benefits, sections, banners, menu };
+const RENDERERS = { toggle, select, number, color, image, benefits, sections, banners, menu, studio };
 
 export function renderField(f, value, onChange, ctx) {
   const control = (RENDERERS[f.type] || textInput)(f, value, onChange, ctx);
@@ -257,4 +269,56 @@ export function paletteStrip(colors) {
   const keys = [['brand', 'اصلی'], ['brand-d', 'اصلی تیره'], ['brand-l', 'اصلی روشن'], ['accent', 'تأکید'], ['ink', 'متن'], ['bg', 'پس‌زمینه'], ['soft', 'ملایم'], ['sale', 'تخفیف']];
   return h('div', { class: 'strip', role: 'img', 'aria-label': 'پالت نهایی' },
     keys.map(([k, n]) => h('div', { class: 'strip-i' }, h('i', { style: { background: pal[k] }, title: pal[k] }), h('span', {}, n))));
+}
+
+function studio(f,v,set,ctx){
+  let drag=null;
+  const list=Array.isArray(v)?v.map(r=>({...r})):[];
+  const emit=()=>set(list.map(r=>({...r})));
+  const box=h('div',{class:'studio-blocks'});
+  const btn=(label,fn)=>h('button',{type:'button',class:'btn ghost sm',onclick:fn},label);
+  const add=(item={kind:'campaign',position:'hero',on:true,color:'night',device:'both',columns:'4',small:'2'})=>{
+    if(list.length>=20)return ctx.toast('حداکثر ۲۰ بخش مجاز است.','warn');
+    list.push({...item});emit();draw(list.length-1);
+  };
+  function draw(open=-1){
+    box.replaceChildren(...list.map((r,i)=>{
+      const field=(k,label,options,type='text')=>{
+        const el=options?h('select',{class:'in'},Object.entries(options).map(([key,title])=>h('option',{value:key},title))):h('input',{class:'in',type});
+        el.value=r[k]??'';
+        el.addEventListener(options?'change':'input',()=>{
+          r[k]=el.value;
+          if(k==='title')el.closest('details').querySelector('summary').textContent=el.value||titles[r.kind];
+          emit();
+          if(k==='kind')draw(i);
+        });
+        return h('label',{class:'office-field'},label,el);
+      };
+      const tick=h('input',{type:'checkbox',onchange:()=>{r.on=tick.checked;emit();}});
+      tick.checked=r.on;
+      const move=j=>{if(j<0||j>=list.length)return;list.splice(j,0,list.splice(i,1)[0]);emit();draw(j);};
+      const titles={campaign:'بنر و متن',products:'محصولات انتخابی',latest:'جدیدترین‌ها',sale:'تخفیف‌دارها'};
+      return h('details',{open:open===i,ondragover:e=>e.preventDefault(),ondrop:e=>{
+          const src=list.findIndex(x=>x===drag);
+          if(src<0||src===i)return;
+          e.preventDefault();list.splice(i,0,list.splice(src,1)[0]);drag=null;emit();draw(i);
+        }},
+        h('summary',{draggable:'true',ondragstart:e=>{drag=r;e.dataTransfer.setData('text/plain',String(i))},ondragend:()=>{drag=null}},r.title||titles[r.kind]),
+        h('label',{},tick,' نمایش بخش'),
+        field('kind','نوع بخش',titles),
+        field('position','محل نمایش',{top:'ابتدای صفحه',hero:'پس از معرفی',categories:'پس از دسته‌ها',featured:'پس از محصولات ویژه',promo:'پس از تخفیف',rows:'پس از ردیف محصولات',benefits:'پس از مزایا',bottom:'انتهای صفحه'}),
+        field('title','عنوان'),field('text','متن'),field('cta','متن دکمه'),field('link','نشانی دکمه'),
+        r.kind==='campaign'?[field('color','رنگ',{night:'شب',sand:'طلایی',soft:'روشن'}),
+          image({}, {id:r.photo,url:r.photoUrl},im=>{r.photo=im.id;r.photoUrl=im.url;emit();},ctx)]:
+          [r.kind==='products'?field('ids','شناسه محصولات با ویرگول، حداکثر ۱۲'):null,
+           field('columns','ستون دسکتاپ',{'2':'۲','3':'۳','4':'۴'}),field('small','ستون موبایل',{'1':'۱','2':'۲'})],
+        field('device','دستگاه',{both:'همه',mobile:'فقط موبایل',desktop:'فقط دسکتاپ'}),
+        field('from','شروع اختیاری',null,'datetime-local'),field('until','پایان اختیاری',null,'datetime-local'),
+        h('div',{class:'ops-nav'},btn('بالا',()=>move(i-1)),btn('پایین',()=>move(i+1)),btn('تکثیر',()=>add(r)),
+          btn('حذف',()=>{if(confirm('این بخش حذف شود؟')){list.splice(i,1);emit();draw();}})));
+    }),h('div',{class:'ops-nav'},btn('＋ افزودن بخش',()=>add()),
+      btn('＋ تازه‌ها',()=>add({kind:'latest',position:'categories',title:'تازه‌های فروشگاه',on:true,columns:'4',small:'2',device:'both'})),
+      btn('＋ تخفیف‌ها',()=>add({kind:'sale',position:'top',title:'فرصت‌های خرید',on:true,columns:'4',small:'2',device:'both'}))));
+  }
+  draw();return box;
 }

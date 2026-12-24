@@ -44,10 +44,10 @@ function bazar_free_ship_bar() {
   if (!function_exists('WC') || !WC()->cart || WC()->cart->is_empty()) return;
   $goal = bazar_free_ship_goal();
   $rem = 0;
-  if ($goal > 0 && WC()->cart->needs_shipping()) {
+  if ($goal > 0 && bazar_on('free_ship_apply') && WC()->cart->needs_shipping()) {
     $sub = (float) WC()->cart->get_displayed_subtotal();
     $rem = max(0, $goal - $sub);
-    $msg = $rem > 0 ? 'فقط <b>' . wc_price($rem) . '</b> تا ارسال <b>رایگان</b> مانده است.' : 'ارسال سفارش شما <b>رایگان</b> شد.';
+    $msg = $rem > 0 ? 'فقط <b>' . wc_price($rem) . '</b> تا ارسال <b>رایگان</b> مانده است.' : 'به حد نصاب ارسال رایگان رسیدید. روش‌های قابل انتخاب را در تسویه‌حساب بررسی کنید.';
     echo '<div class="bz-fship' . ($rem > 0 ? '' : ' is-done') . '"><p>' . wp_kses_post($msg) . '</p><div class="bz-fship-tr"><i style="width:' . min(100, (int) round($sub / $goal * 100)) . '%"></i></div></div>';
     if ($rem <= 0) return;
   }

@@ -49,7 +49,7 @@ function bazar_push_sa() {
 function bazar_push_types() {
   $t = get_option('bazar_push_types', array());
   $t = is_array($t) ? $t : array();
-  return array('order' => !isset($t['order']) || !empty($t['order']), 'review' => !isset($t['review']) || !empty($t['review']));
+  return array_map('boolval',array_intersect_key($t,sg91_defaults())) + sg91_defaults();
 }
 
 /* ------------------------------------------------------------ توکن دستگاه‌ها (متای کاربر) */
@@ -108,19 +108,30 @@ function bazar_push_rest_status() {
     'project_id' => $sa ? (string) $sa['project_id'] : '',
     'devices'    => count(bazar_push_user_tokens(get_current_user_id())),
     'types'      => bazar_push_types(),
+    'alerts91' => sg91_config(),
+    'zone'=>wp_timezone_string(),'quiet'=>sg91_quiet(sg91_config(),wp_date('H:i')),
+    'next_report'=>wp_next_scheduled('sg91_report')?:0,
+    'last_push'=>get_option('sg91_last_push',null),
     'can_config' => current_user_can('manage_options'),
   ));
 }
 
 function bazar_push_rest_config($req) {
   $in = bazar_push_body($req);
+  if(isset($in['alerts91'])){
+    if(!sg91_valid($in['alerts91']))return bazar_push_err('ساعت‌ها و حد موجودی را بررسی کنید.');
+    update_option('sg91_alerts',array_intersect_key($in['alerts91'],sg91_config()),false);
+    wp_clear_scheduled_hook('sg91_report');sg91_schedule();
+  }
   if (!empty($in['clear'])) {
     delete_option('bazar_fcm_sa');
     delete_transient('bazar_fcm_tok');
     return rest_ensure_response(array('configured' => false));
   }
   if (isset($in['types']) && is_array($in['types'])) {
-    update_option('bazar_push_types', array('order' => !empty($in['types']['order']), 'review' => !empty($in['types']['review'])), false);
+    $changes=array_map('boolval',array_intersect_key($in['types'],sg91_defaults()));
+    update_option('bazar_push_types',$changes+bazar_push_types(),false);
+    if(isset($changes['daily'])){wp_clear_scheduled_hook('sg91_report');sg91_schedule();}
   }
   if (!isset($in['service_account'])) return rest_ensure_response(array('configured' => (bool) bazar_push_sa(), 'types' => bazar_push_types()));
 
@@ -182,11 +193,15 @@ function bazar_push_token($sa) {
 
 /** ارسال به یک دستگاه؛ [ok, code, gone, err]. */
 function bazar_push_send_one($sa, $bearer, $device, $title, $body, $data) {
+  $tone=sg91_config()['sound'];
+  $sale=$tone==='sale'&&in_array($data['type']??'',['order','test'],true)&&($data['status']??'processing')==='processing';
+  $notice=['channel_id'=>$tone==='silent'?'sg91_quiet':($sale?'sg91_sale':'orders')];
+  if($tone!=='silent')$notice['sound']=$sale?'sg91_sale':'default';
   $payload = array('message' => array(
     'token'        => $device,
     'notification' => array('title' => $title, 'body' => $body),
     'data'         => array_map('strval', $data),
-    'android'      => array('priority' => 'HIGH', 'notification' => array('channel_id' => 'orders', 'sound' => 'default')),
+    'android'      => array('priority' => 'HIGH', 'notification' => $notice),
   ));
   $res = wp_remote_post('https://fcm.googleapis.com/v1/projects/' . rawurlencode($sa['project_id']) . '/messages:send', array(
     'timeout' => 10,
@@ -212,6 +227,9 @@ function bazar_push_deliver($title, $body, $data) {
   if (is_wp_error($bearer)) return array(0, 1);
   $sent = 0; $failed = 0;
   foreach ($users as $uid) {
+    if(!user_can($uid,'manage_woocommerce'))continue;
+    if(($data['type']??'')==='review'&&!user_can($uid,'moderate_comments'))continue;
+    if(in_array($data['type']??'',['stock','trade'],true)&&!user_can($uid,'edit_products'))continue;
     foreach (array_keys(bazar_push_user_tokens($uid)) as $device) {
       $r = bazar_push_send_one($sa, $bearer, $device, $title, $body, $data);
       if ($r['ok']) $sent++;
@@ -230,7 +248,7 @@ function bazar_push_queue($type, $title, $body, $data) {
   global $bazar_push_queue;
   if (!apply_filters('bazar_push_enabled', true, $type)) return;
   $types = bazar_push_types();
-  if (isset($types[$type]) && !$types[$type]) return;
+  if (!sg91_allowed($type)) return;
   $bazar_push_queue[] = array($title, $body, array_merge(array('type' => $type), $data));
 }
 
@@ -240,7 +258,7 @@ function bazar_push_flush() {
   if (empty($bazar_push_queue) || !bazar_push_sa()) return;
   if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); // مشتری منتظر ارسال نمی‌ماند
   foreach ($bazar_push_queue as $m) {
-    try { bazar_push_deliver($m[0], $m[1], $m[2]); } catch (Throwable $e) { /* اعلان نباید سفارش را خراب کند */ }
+    try { $r=bazar_push_deliver($m[0], $m[1], $m[2]);update_option('sg91_last_push',['at'=>time(),'accepted'=>$r[0],'failed'=>$r[1]],false); } catch (Throwable $e) { /* اعلان نباید سفارش را خراب کند */ }
   }
   $bazar_push_queue = array();
 }
@@ -250,12 +268,13 @@ function bazar_push_on_status($order_id, $from, $to, $order) {
   try {
     if (!in_array($to, array('processing', 'on-hold', 'bazar-request'), true)) return;
     if (!($order instanceof WC_Order)) $order = wc_get_order((int) $order_id);
-    if (!($order instanceof WC_Order) || $order->get_meta('_bazar_push_sent')) return;
-    $order->update_meta_data('_bazar_push_sent', time());
+    if (!($order instanceof WC_Order))return;
+    if($order->get_meta('_sg91_sent_'.$to))return;
+    $order->update_meta_data('_sg91_sent_'.$to, time());
     $order->save_meta_data();
     $name = trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name());
     $cur  = function_exists('get_woocommerce_currency_symbol') ? html_entity_decode(get_woocommerce_currency_symbol($order->get_currency()), ENT_QUOTES, 'UTF-8') : '';
-    $title = $to === 'bazar-request' ? 'درخواست خرید جدید' : ($to === 'on-hold' ? 'سفارش جدید (در انتظار بررسی)' : 'سفارش جدید');
+    $title = $to === 'bazar-request' ? 'درخواست خرید جدید' : ($to === 'on-hold' ? 'سفارش جدید (در انتظار بررسی)' : 'سفارش در حال پردازش');
     $body  = '#' . $order->get_order_number() . ($name !== '' ? ' · ' . $name : '') . ' · ' . number_format_i18n((float) $order->get_total(), 0) . ' ' . $cur;
     bazar_push_queue('order', $title, $body, array('id' => (int) $order->get_id(), 'status' => $to));
   } catch (Throwable $e) { /* بی‌صدا */ }

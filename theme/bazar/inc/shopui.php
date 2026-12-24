@@ -8,10 +8,11 @@ add_action('rest_api_init', function () {
 });
 
 function bazar_ui_search($req) {
-  $q = sanitize_text_field((string) $req->get_param('q'));
+  $q = mb_substr(sanitize_text_field((string) $req->get_param('q')),0,80);
   if (!bazar_on('vis_live_search') || mb_strlen($q) < 2 || !function_exists('wc_get_product')) return array('html' => '');
   $ids = get_posts(array('post_type' => 'product', 'post_status' => 'publish', 'has_password' => false, 's' => $q, 'posts_per_page' => 6, 'fields' => 'ids',
     'tax_query' => array(array('taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => 'exclude-from-search', 'operator' => 'NOT IN'))));
+  $ids = apply_filters('sg8_matches', $ids, $q);
   $html = '';
   foreach ($ids as $id) {
     if (!($p = wc_get_product($id))) continue;
@@ -41,7 +42,7 @@ add_action('woocommerce_before_shop_loop_item_title', function () {
 
 add_action('woocommerce_after_shop_loop_item', function () {
   global $product;
-  if (bazar_on('vis_quick_view') && $product) echo '<button type="button" class="pcard-qv" data-qv="' . (int) $product->get_id() . '" aria-label="نمای سریع">👁</button>';
+  if (bazar_on('vis_quick_view') && $product) echo '<button type="button" class="pcard-qv" data-qv="' . (int) $product->get_id() . '" aria-label="نمای سریع">' . bazar_icon('eye') . '</button>';
 }, 20);
 
 add_filter('the_content', function ($html) {
