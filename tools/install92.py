@@ -12,6 +12,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle savedInstanceState){
         registerPlugin(ShopWatchPlugin.class);
+        registerPlugin(PulseExport.class);
         super.onCreate(savedInstanceState);
     }
 }
@@ -27,3 +28,6 @@ for name in ['POST_NOTIFICATIONS','FOREGROUND_SERVICE','FOREGROUND_SERVICE_DATA_
 assert 'android:name=".ShopWatch"' in s
 manifest.write_text(s)
 
+sound=root/'res/raw/sg91_sale.wav'
+sound.parent.mkdir(exist_ok=True,parents=True)
+shutil.copyfile('native92/sg91_sale.wav',sound)

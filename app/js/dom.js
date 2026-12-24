@@ -24,3 +24,13 @@ export function toast(msg, kind = '') {
   clearTimeout(tt); tt = setTimeout(() => { el.className = ''; }, 4200);
 }
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+// Compatibility with older Android WebViews.
+if (typeof Element !== 'undefined' && !Element.prototype.replaceChildren) {
+  Object.defineProperty(Element.prototype,'replaceChildren',{configurable:true,writable:true,value:function(...nodes){
+    const fragment = document.createDocumentFragment();
+    fragment.append(...nodes);
+    this.textContent = '';
+    this.appendChild(fragment);
+  }});
+}

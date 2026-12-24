@@ -21,7 +21,7 @@
 </div></div>
 <?php if (bazar_on('topbar_close')) : ?><script>(function(){try{var b=document.currentScript.previousElementSibling;if(b&&localStorage.getItem('bz_tb')===b.getAttribute('data-key'))b.hidden=true}catch(e){}})()</script><?php endif; ?>
 <?php endif; ?>
-<?php if (bazar_opt('studio_style') === 'sunrise' && function_exists('is_product') && is_product()) require get_template_directory().'/inc/sun-tools.php'; ?>
+<?php if (in_array(bazar_opt('studio_style'), ['sunrise','aftab94'], true) && function_exists('is_product') && is_product()) require get_template_directory().'/inc/sun-tools.php'; ?>
 <header class="hd">
   <div class="wrap hd-main">
     <button class="ico menu-btn" data-open="#drawer-menu" aria-label="باز کردن منو"><?php echo bazar_icon('menu'); ?></button>
@@ -46,7 +46,7 @@
 </header>
 
 <aside id="drawer-menu" class="drawer" aria-hidden="true" aria-label="منو">
-  <?php $sun_menu = bazar_opt('studio_style') === 'sunrise'; ?>
+  <?php $sun_menu = in_array(bazar_opt('studio_style'), ['sunrise','aftab94'], true); ?>
   <?php if ($sun_menu) : ?>
   <div class="drawer-h"><?php if(has_custom_logo()) the_custom_logo(); else echo '<strong>'.esc_html(get_bloginfo('name')).'</strong>'; ?><button class="ico" data-close aria-label="بستن"><?php echo bazar_icon('close'); ?></button></div>
   <?php if (bazar_on('drawer_cats')) : ?><details class="sun-menu-cats"><summary><?php echo bazar_icon('grid'); ?>محصولات</summary><?php bazar_cat_list(2); ?></details><?php endif; ?>

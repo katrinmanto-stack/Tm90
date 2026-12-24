@@ -19,10 +19,14 @@ export function parse9(text){
 export function builder9(S,change,go){
  const opts=S.fields.get('studio_style')?.options||[];
 
+ const covers=['focus95','market95','edit95','aftab94','gallery94','pulse94'];
  const tiles=opts.map(([key,label])=>{
  const b=button(label,()=>change('studio_style',key),'skin9');
- b.setAttribute('aria-pressed',String(S.values.studio_style===key));b.prepend(h('i',{class:'sw9-'+key}));return b});
- return h('section',{class:'builder9'},h('h2',{},'استودیوی ویترین'),h('div',{class:'skins9'},tiles),
+ b.setAttribute('aria-pressed',String(S.values.studio_style===key));b.prepend(covers.includes(key)?h('img',{src:'skins/'+key+'.svg',alt:'',loading:'lazy'}):h('i',{class:'sw9-'+key}));return b});
+ return h('section',{class:'builder9'},h('h2',{},'استودیوی ویترین'),
+ note('منتشرشده · '+(opts.find(x=>x[0]===S.base?.studio_style)?.[1]||'—')+'   /   انتخاب شما · '+(opts.find(x=>x[0]===S.values.studio_style)?.[1]||'—')),
+ h('div',{class:'skins9'},tiles),
+ h('div',{class:'ops-nav'},S.fields.has(S.values.studio_style+'_title')&&button('شخصی‌سازی ویترین',()=>go(S.values.studio_style+'_title'),'btn primary'),button('طرح قبلی',()=>go('previous95')),button('تاریخچه',()=>go('history'))),
  h('div',{class:'ops-nav'},button('ترتیب بخش‌ها',()=>go('home_sections')),button('هدر و کارت‌ها',()=>go('sg8_header')),button('استوری‌ها',()=>go('sg8_stories')),button('پیش‌نمایش',()=>go('preview'),'btn primary')),
  note('برای انتشار، تغییرات را در نوار پایین بررسی و ذخیره کنید.'));
 }

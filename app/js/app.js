@@ -1,9 +1,10 @@
+import './prizes96.js';
 import { h, $, mount, toast, debounce } from './dom.js';
 import { icon } from './icons.js';
 import { loadConn, saveConn, clearConn, connect, call, uploadImage } from './api.js';
 import { renderField, presetsBlock, paletteStrip } from './fields.js';
 import { builder9,studio9 } from './studio9.js';
-import { openEdit, invalidate9, mountProducts, saveCurrent, isDirty, startNewProduct, startPdfImport } from './products.js';
+import { resetCategories95,openEdit, invalidate9, mountProducts, saveCurrent, isDirty, startNewProduct, startPdfImport } from './products.js';
 import { mountOrders, startOrderWatch, reloadOrders, isOrderDirty, presetOrders, openOrder } from './orders.js';
 import { mountStats } from './stats.js';
 import { mountDashboard, refreshDashboard } from './dashboard.js';
@@ -13,7 +14,7 @@ import { openNotifications, openNotifySettings, refreshBell } from './notify.js'
 const openStudio=(...args)=>import('./photo.js').then(m=>m.openStudio(...args)).catch(e=>toast(e.message,'bad'));
 
 import { historyPanel } from './management.js';
-const APP_VERSION = '9.3.0-beta.1';
+const APP_VERSION = '10.0.0-beta.1';
 function showHistory() {
   if (S.busy || isDirty() || isOrderDirty()) return toast('ابتدا ویرایش جاری را تمام کنید.', 'warn');
   historyPanel(prodCtx(), values => {
@@ -99,7 +100,7 @@ function viewConnect(prefill = {}, error = '') {
   });
 
   mount(root, h('div', { class: 'welcome' },
-    h('div', { class: 'welcome-art', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
+    h('img',{src:'icons/icon-192.png',class:'sg-welcome-art',width:88,height:88,alt:''}),
     h('div', { class: 'welcome-t' }, h('b', {}, 'Sungold'), h('span', {}, 'پنل مدیریت فروشگاه')), form));
 }
 
@@ -108,7 +109,7 @@ let frame, pvbox, pvwrap, pvstate, colorExtras;
 
 function viewMain() {
   const appbar = h('header', { class: 'appbar' },
-    h('div', { class: 'brandmark', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
+    h('img',{src:'icons/icon-192.png',class:'sg-brandmark',width:34,height:34,alt:''}),
     h('div', { class: 'ttl' }, h('b', {}, S.site.name || 'Sungold'), h('small', { id: 'sub' }, TITLES[S.tab] || '')),
     h('button', { class: 'iconbtn light bell', type: 'button', 'data-bell': '', onclick: () => openNotifications(notifyCtx()), 'aria-label': 'اعلان‌ها' }, icon('bell')),
     h('button', { class: 'iconbtn light', type: 'button', onclick: openSettings, 'aria-label': 'تنظیمات اتصال' }, icon('gear')));
@@ -191,7 +192,13 @@ function syncTabs() {
 const fullTab = (t) => t === 'home' || t === 'products' || t === 'orders' || t === 'stats';
 function tools9(mode){
  if(S.busy||isDirty()||isOrderDirty())return toast('اول ویرایش جاری را تمام کنید.','warn');
- if(mode==='wheel'){S.group='engage';setTab('look');return}
+ if(mode==='wheel'||mode==='prizes'){
+  S.group='engage';setTab('look');
+  const box=document.querySelector('.p96-box');
+  if(mode==='prizes'&&box)box.querySelector('.p96-main')?.click();
+  else document.querySelector('[data-key="wheel_on"]')?.scrollIntoView({block:'center'});
+  return
+ }
  if(mode==='build'){S.group='home';setTab('look');return}
  if(mode==='view'){window.open(S.conn.site,'_blank','noopener');return}
  if(mode==='story'&&(!S.fields.has('sg8_stories')||!S.fields.has('sg8_ids')))return toast('قالب فروشگاه را به‌روز کنید.','warn');
@@ -206,7 +213,15 @@ function tools9(mode){
    }
  },mode);
 }
-const dashCtx = () => ({ ...prodCtx(), go: navigate,tools9,alerts:()=>openNotifySettings(notifyCtx()) });
+const dashCtx = () => ({ ...prodCtx(), go: navigate,tools9,history:showHistory,resetCats:resetCategories95,fields:S.schema.fields,
+ jump:f=>{
+  if(S.busy||isDirty()||isOrderDirty())return toast('ویرایش جاری را تمام کنید.','warn');
+  S.group=f.group;setTab('look');
+  requestAnimationFrame(()=>{
+    const target=[...document.querySelectorAll('[data-key]')].find(x=>x.dataset.key===f.key);
+    if(target){target.scrollIntoView({block:'center'});target.animate?.([{background:'#f7dc9f'},{background:'transparent'}],1300)}
+  });
+ },alerts:()=>openNotifySettings(notifyCtx()) });
 /* ---- اعلان‌ها: مرکز اعلان و پایش مستقیم ---- */
 const notifyCtx = () => ({ ...prodCtx(), conn: S.conn, go: navigate, open: openTarget });
 function openTarget(ref) {
@@ -266,6 +281,14 @@ function renderForm() {
 
   if (S.group === 'home') {
     card.append(builder9(S,(key,value)=>{setValue(key,value);renderForm()},key=>{
+      if(key==='history')return showHistory();
+      if(key==='previous95'){
+        let prev;
+        try{prev=localStorage.getItem('sg95-last:'+JSON.stringify([S.conn.site,S.conn.user]))}catch{}
+        if(S.values.studio_style!==S.base.studio_style)prev=S.base.studio_style;
+        if(!prev||!S.fields.get('studio_style')?.options.some(([k])=>k===prev))return toast('روی این دستگاه طرح قبلی ثبت نشده. تاریخچه را بررسی کنید.','warn');
+        setValue('studio_style',prev);renderForm();return;
+      }
       if(key==='preview')return wide()?schedulePreview(true):openPreview();
       const f=document.querySelector('[data-key="'+key+'"]');
       if(f)f.scrollIntoView({block:'center',behavior:'smooth'});else toast('تنظیم در این نسخه موجود نیست.','warn');
@@ -295,7 +318,17 @@ function renderForm() {
   }
 
   for (const f of fields) {
+    if(f.key==='studio_style')continue;
     if (f.section && !(S.group === 'colors' && f.section === 'رنگ‌ها')) openCard(f.section);
+    if(f.key==='wheel_prizes'){
+      const account=S.conn;
+      const editor=globalThis.SGPrizes96.editor({
+        read:()=>S.values[f.key],
+        write:v=>setValue(f.key,v),
+        search:(search,page)=>call(account,'/bazar/v1/products',{query:{search,page,status:'publish'}})
+      });
+      if(editor.root.querySelector('button')){card.append(editor.root);continue}
+    }
     card.append(renderField(f, S.values[f.key], (v) => setValue(f.key, v), ctx));
     if (S.group === 'colors' && f.key === 'color_sale') {
       card.append(h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'پالت نهایی (خودکار هماهنگ می‌شود)'), colorExtras.strip,
@@ -372,6 +405,9 @@ async function save() {
   try {
     const r = await call(S.conn, '/bazar/v1/settings', { method: 'POST', body: { values: payload(keys), expected } });
     S.values = reconcile(sent, S.values, r.values, r.unknown);
+    if(keys.includes('studio_style') && S.base.studio_style && S.base.studio_style!==r.values.studio_style){
+      try{localStorage.setItem('sg95-last:'+JSON.stringify([S.conn.site,S.conn.user]),S.base.studio_style)}catch{}
+    }
     S.base = clone(r.values);
     (r.notes || []).forEach((n) => toast(n.message, 'warn'));
     if (r.unknown?.length) toast('بعضی فیلدها در قالب پشتیبانی نمی‌شوند.', 'warn');
@@ -403,11 +439,14 @@ function schedulePreview(now) {
   if (fullTab(S.tab) || !previewVisible()) return;
   S.previewTimer = setTimeout(refreshPreview, now ? 0 : 900);
 }
+let previewRun95=0;
 async function refreshPreview() {
+  const requestId=++previewRun95,profile=S.conn;
   if (!previewVisible() || !frame) return;
   setPvState('در حال ساخت پیش‌نمایش…');
   try {
     const r = await call(S.conn, '/bazar/v1/preview', { method: 'POST', body: { values: payload(dirtyKeys()), path: '/' } });
+    if(requestId!==previewRun95||profile!==S.conn||fullTab(S.tab))return;
     S.previewUrl = r.url; frame.src = r.url;
     if($('#pvsecond'))$('#pvsecond').src=r.url;
     setTimeout(() => setPvState(''), 15000);
@@ -455,7 +494,7 @@ function openSettings() {
          if(!b?.values)return toast('هنوز پشتیبان محلی ندارید.','warn');
          if(S.busy||isDirty()||isOrderDirty())return toast('ویرایش جاری را تمام کنید.','warn');
          if(!confirm('پیش‌نویس ظاهر با نسخهٔ '+new Date(b.time).toLocaleString('fa-IR')+' جایگزین شود؟'))return;
-         for(const k of Object.keys(S.base))if(Object.hasOwn(b.values,k))S.values[k]=b.values[k];
+         for(const k of Object.keys(S.base))if(Object.prototype.hasOwnProperty.call(b.values,k))S.values[k]=b.values[k];
          close();setTab('look');if(dirtyKeys().length)reviewChanges();
         }catch{toast('پشتیبان قابل خواندن نیست.','bad')}
       }},'بازیابی در پیش‌نویس'),

@@ -1,7 +1,7 @@
 /*
 Theme Name: بازار (Bazar)
 Description: قالب فروشگاهی مدرن و راست‌چین با ترکیب رنگ سرمه‌ای شب و طلایی خورشیدی؛ سازگار با ووکامرس و اپ بازار.
-Version: 9.3.0-beta.1
+Version: 10.0.0-beta.5
 Author: Bazar
 License: GPL-2.0-or-later
 Requires at least: 6.0
@@ -796,10 +796,35 @@ ul.products li.product img.bz-img2{position:absolute;top:0;left:0;width:100%;mar
 @keyframes bz-flow{50%{background-position:100% 100%}}
 .bz-progress{position:fixed;top:0;inset-inline:0;height:3px;z-index:9999;pointer-events:none;background:linear-gradient(90deg,var(--accent),var(--brand));transform-origin:right;transform:scaleX(0)}
 .bz-offline{position:fixed;top:0;inset-inline:0;z-index:9997;padding:10px;text-align:center;font-weight:700;background:var(--sale);color:#fff}
-.bz-splash{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 30%,#2A3580,#171E52 45%,#0A0E2A);color:#fff;animation:bz-out .15s .12s forwards;pointer-events:none}
-.bz-splash b{font-size:clamp(32px,9vw,52px);animation:bz-in .8s both}.bz-splash span{color:var(--accent);font-weight:700;animation:bz-in .8s .25s both}
-@keyframes bz-in{from{opacity:0;transform:translateY(20px)}}
-@keyframes bz-out{to{opacity:0;visibility:hidden}}
+.bz-splash{--sg-bg:var(--brand);--sg-accent:var(--accent);--sg-hi:var(--paper,#fff);--sg-low:var(--sg-accent);display:none;pointer-events:none}
+.sg-style-sunrise .bz-splash{--sg-bg:var(--sun-text);--sg-accent:var(--sun)}
+.sg-style-pulse94 .bz-splash{--sg-bg:var(--bg)}
+@supports (color: color-mix(in srgb,red,blue)){
+.bz-splash{--sg-hi:color-mix(in srgb,var(--sg-accent) 32%,white);--sg-low:color-mix(in srgb,var(--sg-accent) 60%,var(--sg-bg))}
+}
+.bz-splash .bz-sg-motto{font-family:inherit;font-weight:600;font-size:clamp(16px,4.4vw,20px);line-height:1.75;color:var(--sg-hi);text-align:center;max-width:90%;margin:16px 0}
+.bz-splash svg{display:block;width:clamp(148px,40vw,206px);height:auto;overflow:visible}
+.bz-splash .sg-star,.bz-splash .sg-shine{opacity:0}
+.bz-splash i{display:block;width:108px;height:2px;background:linear-gradient(90deg,transparent,var(--sg-accent),var(--sg-hi),var(--sg-accent),transparent)}
+@media screen and (prefers-reduced-motion:no-preference){
+.bz-splash:not([hidden]){display:flex;position:fixed;top:0;right:0;bottom:0;left:0;z-index:10000;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:var(--sg-bg);animation:bzSgLeave .23s 1.17s both}
+.bz-splash::before{content:"";position:absolute;width:420px;height:290px;top:calc(50% - 190px);left:calc(50% - 210px);background:radial-gradient(ellipse,var(--sg-accent),transparent 68%);animation:sgDawn 1.15s ease-out both}
+.bz-splash .sg-east,.bz-splash .sg-west{transform-box:fill-box;transform-origin:center;animation:sgLock .46s cubic-bezier(.15,.83,.3,1) both}
+.bz-splash .sg-east{--dx:48%;--dy:-19%;--turn:14deg}
+.bz-splash .sg-west{--dx:-48%;--dy:19%;--turn:-14deg}
+.bz-splash .sg-shine{animation:sgSheen .52s .41s ease-in-out both}
+.bz-splash .sg-star{transform-box:fill-box;transform-origin:center;animation:sgSpark .45s .62s ease-out both}
+.bz-splash .bz-sg-motto{animation:sgRise .36s .2s ease-out both}
+.bz-splash i{animation:sgHorizon .69s .22s ease-out both}
+}
+@keyframes sgLock{0%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.76)}74%{opacity:1;transform:scale(1.035)}100%{transform:none}}
+@keyframes sgDawn{0%{opacity:0;transform:translateY(60px) scale(.32)}44%{opacity:.26}100%{opacity:.08;transform:scale(1.15)}}
+@keyframes sgSheen{0%{transform:translateX(0);opacity:0}20%,80%{opacity:.9}100%{transform:translateX(1550px);opacity:0}}
+@keyframes sgSpark{0%{opacity:0;transform:scale(0) rotate(-35deg)}40%{opacity:1;transform:scale(1.22)}100%{opacity:0;transform:scale(.1) rotate(45deg)}}
+@keyframes sgRise{from{transform:translateY(11px);opacity:0}to{opacity:1;transform:none}}
+@keyframes sgHorizon{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+@keyframes bzSgLeave{to{opacity:0;visibility:hidden}}
+
 .bz-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-block:32px}
 .bz-stat{padding:18px;text-align:center;border-radius:16px;border:1px solid var(--line);background:var(--paper);box-shadow:var(--sh-s)}
 .bz-stat b{display:block;font-size:28px;color:var(--brand)}.bz-stat span{font-size:12px;color:var(--mut)}
@@ -1180,3 +1205,8 @@ body:is(.sg-style-diamond,.sg-style-bloom,.sg-style-sea,.sg-style-midnight){--or
 .sg93-card{max-width:980px;margin:18px auto;padding:22px;border-radius:22px;color:#ffefc6;background:radial-gradient(ellipse at 0 0,#664726,transparent 58%),#211c39;line-height:2}.sg93-card strong,.sg93-card a,.sg93-card .amount{color:#ffd473}.sg93-card strong{font-size:1.15em}.sg93-card a{display:block}.sg93-card summary,.bz-wm summary{cursor:pointer}
 .bz-wm{max-height:90dvh;overflow:auto;overscroll-behavior:contain}.bz-wm details{margin:12px auto;font-size:13px;line-height:2}.bz-wm ol{text-align:right;list-style:decimal inside}.bz-wstage{margin:30px auto;border:10px dotted #fff5bf;border-radius:50%;background:#c78621;box-shadow:0 0 0 4px #ffe295,0 6px 0 5px #98531c,0 12px 22px #30132740}.bz-wstage:before{top:-22px;border-top-color:#ee3658}.bz-wrot{direction:ltr;box-shadow:inset 0 0 25px #34241b88}.bz-wrot span{font-size:21px;text-align:center}.bz-wrot:after{content:'✦';position:absolute;inset:38%;display:grid;place-items:center;background:linear-gradient(145deg,#fff3bf,#ffbb28);border-radius:100%;font-size:28px;color:#55331b;box-shadow:0 4px 8px #2c152878}.bz-wform input[type=checkbox]{min-height:0}.bz-wm .sg93-pin{background:#ffedc2;border:0;border-radius:14px;color:#552c0a;padding:10px;font:inherit}.bz-wmsg a,.bz-wmsg bdi{display:block}.bz-wmsg{overflow-wrap:anywhere}.bz-wm i.sg93-bit{position:fixed;top:10%;width:7px;height:13px;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){.bz-wstage{animation:sg93light 1.15s ease infinite alternate}@keyframes sg93light{to{border-color:#ffbe28;box-shadow:0 0 0 4px #ffcb49,0 6px 0 5px #98531c,0 10px 24px #ffc34290}}}
+
+.bz-bento .bz-bcard{position:relative;isolation:isolate;overflow:hidden}
+.bz-bcard>.bz-cover-fast{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-2}
+.bz-bcard>.bz-cover-fast+b{position:relative}
+.bz-bcard:before{content:'';position:absolute;inset:0;box-shadow:inherit;z-index:-1;pointer-events:none}

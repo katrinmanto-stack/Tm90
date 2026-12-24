@@ -5,7 +5,7 @@ $cats    = bazar_top_cats(12);
 $shop    = bazar_shop_url();
 $banners = function_exists('bazar_banners_html') ? bazar_banners_html() : '';
 $order   = bazar_home_order();
-$sunrise = bazar_opt('studio_style') === 'sunrise';
+$sunrise = in_array(bazar_opt('studio_style'), ['sunrise','aftab94'], true);
 $show_deals = $sunrise && $wc && in_array('featured',$order,true);
 $deals_slot = 'featured';
 if ($show_deals && $cats && in_array('categories',$order,true) && array_search('categories',$order,true)<array_search('featured',$order,true)) $deals_slot='categories';
@@ -54,7 +54,9 @@ function bazar_tile($t, $cls = '') {
 <?php if (function_exists("bazar_customer_links")) bazar_customer_links(); ?>
 <?php do_action('sg8_top'); bazar_studio_at('top'); foreach ($order as $sec) : ?>
 <?php if ($sec === 'hero') : ?>
-<?php if ($banners && function_exists('bazar_banners_is_mosaic') && bazar_banners_is_mosaic()) : ?>
+<?php $custom95=function_exists('bz95_show') && bz95_show(bz95_style(),$shop); ?>
+<?php if ($custom95 && !$banners) : ?>
+<?php elseif ($banners && function_exists('bazar_banners_is_mosaic') && bazar_banners_is_mosaic()) : ?>
 <section class="wrap bz-mosaic" aria-label="بنرها"><?php echo $banners; ?></section>
 <?php else : ?>
 <section class="wrap hero<?php echo $cats ? '' : ' hero-solo'; ?><?php echo $is_gold ? ' hero-gold' : ''; ?>" aria-label="معرفی">
@@ -86,6 +88,7 @@ function bazar_tile($t, $cls = '') {
 
 <?php if ($show_deals && $sec === $deals_slot) :
   $deals = do_shortcode('[sale_products limit="'.$feat_n.'" columns="4"]'); ?>
+<?php if (bazar_opt('studio_style') !== 'aftab94' || strpos($deals,'<li')!==false) : ?>
 <section id="featured" class="sun-sale sun-rail" aria-labelledby="sun-sale-title">
   <div class="wrap">
     <h2 id="sun-sale-title"><span aria-hidden="true">٪</span><strong><?php echo esc_html(bazar_or('tab_sale','تخفیف‌دار')); ?><small><?php echo esc_html($feat_ttl); ?></small></strong></h2>
@@ -94,7 +97,7 @@ function bazar_tile($t, $cls = '') {
     <?php else : ?><p><?php echo esc_html(bazar_or('sale_empty','فعلاً محصول تخفیف‌داری نداریم.')); ?></p><?php endif; ?>
   </div>
 </section>
-<?php endif; ?>
+<?php else : ?><div id="featured" style="scroll-margin-top:125px"></div><?php endif; endif; ?>
 <?php if ($sec === 'categories' && $cats) : ?>
 <?php if ($sunrise) : ?><div class="sun-categories"><div class="wrap sun-head"><h2>دسته‌بندی‌ها</h2><a href="<?php echo esc_url($shop); ?>">همه محصولات ←</a></div><?php endif; ?>
 <section class="wrap cats" aria-label="دسته‌بندی‌ها">
@@ -105,7 +108,7 @@ function bazar_tile($t, $cls = '') {
 <?php if ($sunrise) : ?></div><?php endif; ?>
 <?php endif; ?>
 
-<?php if ($sec === 'categories' && function_exists('bazar_bento_html')) echo bazar_bento_html(); ?>
+<?php if ($sec === 'categories' && function_exists('bazar_bento_html')) echo bazar_bento_html(!in_array('hero',$order,true)||array_search('categories',$order,true)<array_search('hero',$order,true)); ?>
 <?php if ($sec === 'featured' && $wc) : ?>
 <?php if ($sunrise) : ?>
 <section class="sun-best sun-rail" aria-labelledby="sun-best-title">

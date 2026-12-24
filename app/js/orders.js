@@ -1,4 +1,8 @@
+import {group10} from './group10.js'
 // تب «سفارشات»: فهرست با فیلتر وضعیت و جستجو، آمار، جزئیات، تغییر وضعیت، کد رهگیری و یادداشت.
+import {instagram} from './ig10.js';
+import {invalidate9} from './products.js';
+import {btn} from './price10.js';
 import { dispatchSms, paper } from './management.js';
 import { h, debounce } from './dom.js';
 import { icon } from './icons.js';
@@ -12,7 +16,7 @@ let host = null, C = null, listBox = null, D = null; // D = { id, o, pending, no
 
 /* ---------- قالب‌بندی ---------- */
 const nf = new Intl.NumberFormat('fa-IR');
-const money = (v) => nf.format(Math.round(+v || 0));
+const money = (v) => nf.format(+v || 0);
 const dateFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: 'long', day: 'numeric' });
 const timeFmt = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit' });
 const when = (ts) => (ts ? `${dateFmt.format(ts * 1000)} · ${timeFmt.format(ts * 1000)}` : '');
@@ -126,7 +130,10 @@ function renderList() {
   statsBox = h('div', { class: 'ostats' });
   chipsBox = h('div', { class: 'prow-chips' });
   listBox = h('div', { class: 'plist', id: 'olist' });
+  const finish=id=>{invalidate9();reloadOrders();if(id)openDetail(id)};
   host.replaceChildren(
+    h('div',{class:'keys10 ig10'},btn('＋ سفارش اینستاگرام',()=>instagram(C,finish)),btn('سوابق اینستاگرام',()=>instagram(C,finish,true))),
+    btn('تکمیل گروهی سفارش‌ها',()=>group10(C,false,reloadOrders)),
     h('section', { class: 'card phead' }, statsBox, search, chipsBox,
       h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { loadStats(); loadList(true); if (O.meta) loadMeta(); } }, icon('refresh', 18), 'بازخوانی')),
     listBox);

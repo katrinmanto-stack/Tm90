@@ -37,7 +37,7 @@ add_action('sg8_top',function(){
         $out='';
         foreach($ps as $p){
             if(!sg8_ok($p))continue;
-            $out.='<a href="'.esc_url($p->get_permalink()).'" data-story="'.esc_attr(wp_get_attachment_image_url($p->get_image_id(),'large')?:wc_placeholder_img_src()).'" data-video="'.esc_url(sg8_video($p)).'" data-price="'.esc_attr(wp_strip_all_tags($p->get_price_html())).'">'.$p->get_image('thumbnail').'<b>'.esc_html($p->get_name()).'</b></a>';
+            $out.='<a href="'.esc_url($p->get_permalink()).'" data-story="'.esc_attr(wp_get_attachment_image_url($p->get_image_id(),'large')?:wc_placeholder_img_src()).'" data-video="'.esc_url(sg8_video($p)).'" data-price="'.esc_attr(wp_strip_all_tags($p->get_price_html())).'">'.$p->get_image('thumbnail',['sizes'=>'74px','decoding'=>'async','fetchpriority'=>'low']).'<b>'.esc_html($p->get_name()).'</b></a>';
         }
         if($out)echo '<section class="wrap sg8-stories" aria-label="استوری محصولات">'.$out.'</section>';
     }

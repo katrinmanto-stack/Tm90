@@ -1,3 +1,5 @@
+import {pulse10} from './pulse10.js';
+import {desk95} from './desk95.js';
 /* داشبورد مدیریتی (اپ ۳٫۰): فقط داده‌ی واقعی فروشگاه؛ چیزی ساخته یا حدس زده نمی‌شود.
    هر بخش مستقل بارگیری می‌شود تا خطای یکی بقیه را خراب نکند.
    منابع: /orders/stats، /orders/meta، /orders، /products، و (قالب ۴٫۱۴+) /stats برای نمودار و محصولات پربازدید. */
@@ -104,7 +106,7 @@ function chart() {
   const line = smooth(pts);
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dchart', role: 'img', 'aria-label': 'نمودار فروش روزانه' });
   const defs = sv('defs'), g = sv('linearGradient', { id: 'dgold', x1: 0, y1: 0, x2: 0, y2: 1 });
-  g.append(sv('stop', { offset: 0, 'stop-color': '#72f7bf', 'stop-opacity': 0.3 }), sv('stop', { offset: 1, 'stop-color': '#72f7bf', 'stop-opacity': 0 }));
+  g.append(sv('stop', { offset: 0, 'stop-color': '#edc379', 'stop-opacity': 0.3 }), sv('stop', { offset: 1, 'stop-color': '#edc379', 'stop-opacity': 0 }));
   defs.append(g);
   svg.append(defs, sv('path', { class: 'area', d: `${line}L${W},${H}L0,${H}Z` }), sv('path', { class: 'line', d: line, pathLength: 1 }));
   return svg;
@@ -127,7 +129,7 @@ function hero(after) {
   after.push(() => { countUp(b, +a.revenue || 0, D.shown); D.shown = +a.revenue || 0; });
   kids.push(
     h('div', { class: 'dhero-lbl' }, RLBL[D.range]),
-    h('div', { class: 'dhero-num' }, b, h('span', {}, cur())),
+    h('div', { class: 'dhero-num' }, b, h('span', {}, cur()),h('button',{class:'p10eye',type:'button','aria-label':'نمایش یا پنهان کردن مبلغ',onclick:e=>{const box=e.currentTarget.closest('.dhero');const on=box.classList.toggle('p10hidden');e.currentTarget.setAttribute('aria-pressed',String(on))}},icon('eye',21))),
     h('div', { class: 'dhero-sub' },
       h('span', {}, h('b', {}, num(a.count)), ' سفارش'),
       a.count > 0 ? h('span', {}, 'میانگین هر سفارش ', h('b', {}, num(a.revenue / a.count))) : null));
@@ -159,7 +161,7 @@ function attention() {
   if (D.drafts) add(false, 'file', 'محصول پیش‌نویس', 'هنوز در فروشگاه منتشر نشده', D.drafts, () => C.go('products'));
   return [
     h('div', { class: 'dsec' }, h('h2', {}, 'نیازمند رسیدگی')),
-    rows.length ? h('div', { class: 'dgroup', 'data-attn': '' }, rows)
+    rows.length ? h('div', { class: 'dgroup', 'data-attn': '' }, rows) : !D.meta||D.drafts==null ? h('div',{class:'dhint'},D.loading?'دریافت وضعیت سفارش‌ها…':'اطلاعات کامل نیست. داشبورد را تازه کنید.')
       : h('div', { class: 'dgroup' }, h('div', { class: 'dok' }, icon('check', 20), 'همه‌چیز مرتب است؛ موردی برای رسیدگی نیست.')),
   ];
 }
@@ -226,20 +228,13 @@ function draw() {
   const wc = C.woocommerce !== false;
   try{document.body.classList.toggle('dark9',localStorage.getItem('sg9-night')==='1')}catch{}
   const head = h('div', { class: 'dgreet' },
-    h('div', {}, h('h1', {}, dayFmt.format(new Date()))),
+    h('div', {},h('span',{class:'eyebrow95',dir:'ltr'},'SUNGOLD   /   STUDIO'), h('h1', {}, dayFmt.format(new Date()))),
     h('button',{type:'button',class:'iconbtn','aria-label':'روشنایی داشبورد',onclick:()=>{
       const active=document.body.classList.toggle('dark9');try{localStorage.setItem('sg9-night',active?'1':'0')}catch{}
     }},'◐'),
     h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'تازه‌سازی داشبورد', onclick: refreshDashboard }, icon('refresh', 20)));
   const body = wc
-    ? [hero(after),h('div',{class:'dshort quick9'},[['build','palette','صفحه‌ساز'],['story','image','استوری'],['helper','wand','سان‌یار'],['view','store','فروشگاه']].map(([key,ic,label])=>h('button',{type:'button',onclick:()=>C.tools9(key)},h('span',{class:'mi'},icon(ic,23)),label))), h('div',{class:'ops-nav dash-actions'},
-        h('button',{class:'btn',onclick:()=>import('./festival93.js').then(m=>m.festival93(C)).catch(e=>C.toast(e.message,'bad'))},'🎁 جشنواره و گردونه'),
-        h('button',{class:'btn',onclick:C.alerts},icon('bell',18),'تنظیم اعلان‌ها'),
-        h('button',{class:'btn',onclick:()=>performancePanel(C)},icon('chart',18),'سود و موجودی'),
-        h('button',{class:'btn',onclick:()=>customers(C)},icon('bag',18),'مشتریان'),
-        h('button',{class:'btn',onclick:()=>office8(C)},icon('store',18),'ابزارهای فروشگاه'),
-        h('button',{class:'btn',onclick:()=>finance(C)},icon('chart',18),'دفتر مالی'),
-        h('button',{class:'btn',onclick:()=>campaigns(C)},icon('store',18),'کمپین تخفیف')), ...attention(), shortcuts(), ...(latest() || []), ...(tiles() || []), ...[].concat(top() || [])]
+    ? [hero(after),pulse10(C),desk95(C),...attention(),...(latest() || []), ...(tiles() || []), ...[].concat(top() || [])]
     : [h('div', { class: 'msg warn' }, 'ووکامرس روی این سایت فعال نیست؛ آمار فروش و سفارش‌ها در دسترس نیست.'), shortcuts()];
   host.replaceChildren(h('div', { class: 'dash', 'data-dash': '' }, head, ...body.filter(Boolean)));
   after.forEach((fn) => fn());

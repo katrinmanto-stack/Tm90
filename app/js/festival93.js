@@ -35,6 +35,7 @@ export function festival93(C){
      more.click();return section(title,[body,more]);
    };
    box.replaceChildren(btn('تازه‌سازی',()=>load()),note('پیامک کاوه‌نگار · '+(sms?'تنظیم شده':'نیازمند تنظیم کلید و خط ارسال')));
+   box.append(btn('ویرایش جایزه‌ها و شانس‌ها',()=>{root.close();C.tools9('prizes')}));
    if(Object.keys(history).length)box.append(section('بایگانی جشنواره‌ها',Object.entries(history).reverse().map(([id,title])=>btn(title,()=>load(null,id)))));
    if(archive)box.append(btn('مشاهده دوره جاری',()=>load()));
    if(e.id){

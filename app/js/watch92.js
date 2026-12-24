@@ -4,7 +4,7 @@ import {bgSupported,bgState,enableBg,disableBg,localTest91} from './bgcheck.js';
 const key='sungold.check.seconds.92';
 const supported=()=>bgSupported()&&window.Capacitor.getPlatform?.()==='android';
 let plugin;
-const native=()=>plugin||=window.Capacitor.registerPlugin('ShopWatch');
+const native=()=>plugin=plugin||window.Capacitor.registerPlugin('ShopWatch');
 export function period92(){
  try{const s=Number(localStorage.getItem(key));if([30,60,120].includes(s))return s}catch{}
  return 60;

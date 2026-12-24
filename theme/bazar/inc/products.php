@@ -154,6 +154,7 @@ function bazar_prod_present($p, $full = false) {
     'seo_set'       => ($seo['title'] !== '' && $seo['desc'] !== ''),
   );
   if ($full) {
+    if(function_exists('bazar_p10_terms')&&current_user_can('edit_post',$id)) $out['terms10']=bazar_p10_terms($p);
     $out['video8'] = (string)$p->get_meta('_sg8_video');
     $out['qa8'] = (string)$p->get_meta('_sg8_qa');
     $out['description']       = (string) $p->get_description();
@@ -281,6 +282,11 @@ function bazar_prod_write($p, $in) {
   $ok = bazar_prod_apply($p, $in);
   if (is_wp_error($ok)) return $ok;
   try {
+    if(isset($in['terms10'])){
+      if(!function_exists('bazar_p10_apply'))return new WP_Error('pulse_missing','ماژول قیمت‌گذاری نصب نیست.',array('status'=>400));
+      $terms=bazar_p10_apply($p,$in);
+      if(is_wp_error($terms))return $terms;
+    }
     $p->save();
   } catch (Throwable $e) {
     return new WP_Error('bazar_save_failed', $e->getMessage(), array('status' => 400));
@@ -310,7 +316,7 @@ function bazar_prod_rest_meta() {
   $driver = bazar_pseo_driver();
   $keys   = bazar_pseo_keys($driver);
   return rest_ensure_response(array(
-    'categories' => $cats,
+    'categories' => $cats, 'profit10'=>function_exists('bazar_p10_apply'),'currencyCode'=>get_woocommerce_currency(),'precision'=>wc_get_price_decimals(),
     'seo'        => array('driver' => $driver, 'label' => bazar_pseo_label($driver), 'writable' => !empty($keys), 'noindex' => isset($keys['noindex'])),
     'currency'   => html_entity_decode(get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8'),
     'site'       => array('name' => get_bloginfo('name'), 'url' => home_url('/')),
@@ -330,6 +336,7 @@ function bazar_prod_rest_list($req) {
   $cat = (int) $req->get_param('category');
   if ($cat > 0) $args['tax_query'] = array(array('taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => array($cat)));
 
+  if((int)$req->get_param('empty10')===1)$args['meta_query']=array(array('key'=>'_stock_status','value'=>'outofstock'));
   $below=$req->get_param('stock_below');
   if($below!==null){
     if(!is_scalar($below)||!preg_match('/^[0-9]{1,7}$/D',(string)$below))return new WP_Error('sg9_threshold','عدد موجودی معتبر نیست.', ['status'=>400]);

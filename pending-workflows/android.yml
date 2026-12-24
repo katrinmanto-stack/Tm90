@@ -12,16 +12,23 @@ jobs:
     timeout-minutes: 40
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Validate source
+        run: |
+          set -eu
+          for f in app/js/*.js app/sw.js; do node --check "$f"; done
+          find theme/bazar sungold-core -name '*.php' -print0 | xargs -0 -n1 php -l > "$RUNNER_TEMP/lint"
+          if grep -q 'Errors parsing' "$RUNNER_TEMP/lint"; then exit 1; fi
 
       - name: Install Capacitor
         run: npm ci --no-audit --no-fund
@@ -34,14 +41,17 @@ jobs:
           python3 - <<'PYCODE'
           from pathlib import Path
           p = Path("android/app/build.gradle")
-          s = p.read_text().replace('versionCode 1\n','versionCode 90301\n').replace('versionName "1.0"','versionName "9.3.0-beta.1"')
+          s = p.read_text().replace('versionCode 1\n','versionCode 100001\n').replace('versionName "1.0"','versionName "10.0.0-beta.1"')
           required = "dirs '../../node_modules/@capacitor/background-runner/android/src/main/libs'"
           if required not in s:
               marker = "dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'"
               if marker not in s:
                   raise SystemExit("Could not find Capacitor flatDir repository block in android/app/build.gradle")
               s = s.replace(marker, marker + "\n        " + required, 1)
-          if "versionCode 90301" not in s or 'versionName "9.3.0-beta.1"' not in s: raise SystemExit("Unexpected Gradle version fields")
+          if "versionCode 100001" not in s or 'versionName "10.0.0-beta.1"' not in s: raise SystemExit("Unexpected Gradle version fields")
+          marker = 'defaultConfig {'
+          if marker not in s: raise SystemExit('Missing Android defaultConfig')
+          s=s.replace(marker,marker+'\n        applicationIdSuffix ".pulse10"',1)
           p.write_text(s)
           print("Background Runner AAR repository configured")
           PYCODE
@@ -55,7 +65,7 @@ jobs:
       - name: Prepare notification sound
         run: |
           python3 tools/install92.py
-          python3 tools/sale-tone.py
+
 
       - name: Build debug APK
         working-directory: android
@@ -66,7 +76,7 @@ jobs:
       - name: Collect APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk sungold-admin.apk
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v4
         with:
           name: sungold-admin-apk
           path: sungold-admin.apk

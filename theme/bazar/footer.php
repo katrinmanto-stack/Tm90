@@ -15,7 +15,7 @@
 </footer>
 <?php if (bazar_on('tabbar_on')) : ?>
 <?php $bz_acct = function_exists('is_account_page') && is_account_page(); ?>
-<?php if (bazar_opt('studio_style') === 'sunrise') : ?>
+<?php if (in_array(bazar_opt('studio_style'), ['sunrise','aftab94'], true)) : ?>
 <nav class="tabbar sun-bar" aria-label="ناوبری سریع">
   <a href="<?php echo esc_url(home_url('/')); ?>" aria-label="خانه"<?php if(is_front_page()) echo ' aria-current="page"'; ?>><?php echo bazar_icon('home'); ?></a>
   <button type="button" data-sun-search aria-label="جستجوی محصولات"><?php echo bazar_icon('search'); ?></button>

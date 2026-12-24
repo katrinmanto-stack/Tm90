@@ -1,12 +1,12 @@
 <?php
 if (!defined('ABSPATH')) exit;
-define('BAZAR_V', '9.3.0-beta.1');
+define('BAZAR_V', '10.0.0-beta.5');
 
 /*
  * ماژول‌های تنظیمات (inc/): هر کدام جداگانه و امن بارگذاری می‌شوند؛
  * اگر یکی خطا داشت (مثلاً سینتکس)، قالب با تنظیمات پیش‌فرض کار می‌کند و سایت سفید نمی‌شود.
  */
-foreach (array('settings', 'customer-app', 'studio', 'rest', 'management', 'customizer', 'extras', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges', 'customers', 'coupons', 'reviews', 'catalog', 'feed', 'alerts91', 'push', 'persuade', 'festival93', 'wheel', 'shopui', 'gold', 'checkout', 'v8') as $bz_part) {
+foreach (array('settings', 'customer-app', 'studio', 'skins94', 'show95', 'rest', 'management', 'customizer', 'extras', 'pulse10', 'products', 'orders', 'requests', 'woofix', 'cards', 'stats', 'pdp', 'variable', 'badges', 'customers', 'coupons', 'reviews', 'catalog', 'feed', 'alerts91', 'push', 'persuade', 'festival93', 'wheel', 'shopui', 'gold', 'checkout', 'v8') as $bz_part) {
   $bz_file = get_template_directory() . '/inc/' . $bz_part . '.php';
   if (!is_readable($bz_file)) continue;
   try {
@@ -128,9 +128,18 @@ add_action('widgets_init', function () {
 
 add_action('wp_enqueue_scripts', function () {
   if (bazar_on('gfonts') && (!is_readable(get_template_directory().'/assets/fonts/Vazirmatn-Variable.woff2') || !is_readable(get_template_directory().'/assets/fonts/Lalezar-Regular.woff2'))) wp_enqueue_style('bazar-gfonts', 'https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@100..900&display=swap', [], null);
-  wp_enqueue_style('bazar', get_stylesheet_uri(), [], BAZAR_V);
+  $fast_home = is_front_page() && !is_customize_preview() && get_stylesheet()===get_template()
+    && !(function_exists('is_woocommerce') && is_woocommerce())
+    && !(function_exists('is_checkout') && (is_checkout() || is_cart() || is_account_page()))
+    && is_readable(get_template_directory().'/home-fast.css') && is_readable(get_template_directory().'/assets/home-fast.js');
+  if($fast_home && apply_filters('bazar_fast_home',true)){
+    wp_enqueue_style('bazar',get_template_directory_uri().'/home-fast.css',[],BAZAR_V);
+    wp_enqueue_script('bazar',get_template_directory_uri().'/assets/home-fast.js',[],BAZAR_V,true);
+  }else{
+  wp_enqueue_style('bazar', in_array(get_stylesheet(),['bazar-aftab','bazar-ravaq','bazar-madar'],true) ? get_template_directory_uri().'/style.css' : get_stylesheet_uri(), [], BAZAR_V);
   wp_enqueue_script('bazar', get_template_directory_uri().'/assets/main.js', [], BAZAR_V, true);
-  if (bazar_opt('studio_style') === 'sunrise') {
+  }
+  if (in_array(bazar_opt('studio_style'), ['sunrise','aftab94'], true)) {
     wp_enqueue_style('bazar-sunrise',get_template_directory_uri().'/assets/sunrise.css',['bazar'],BAZAR_V);
     if (function_exists('is_product') && is_product()) {
       wp_enqueue_style('bazar-sun-product',get_template_directory_uri().'/assets/sun-product.css',['bazar-sunrise'],BAZAR_V);
@@ -138,12 +147,16 @@ add_action('wp_enqueue_scripts', function () {
     }
     wp_enqueue_script('bazar-sunrise',get_template_directory_uri().'/assets/sunrise.js',['bazar'],BAZAR_V,true);
   }
+  if (in_array(bazar_opt('studio_style'),['aftab94','gallery94','pulse94'],true)) {
+    wp_enqueue_style('bazar-plus',get_template_directory_uri().'/assets/plus94.css',['bazar'],BAZAR_V);
+    wp_enqueue_script('bazar-plus',get_template_directory_uri().'/assets/plus94.js',['bazar'],BAZAR_V,true);
+  }
 }, 20);
 
 add_action('wp_head', function () {
   echo '<script>if(/BazarApp/.test(navigator.userAgent))document.documentElement.classList.add("in-app")</script>';
   if (bazar_on('gfonts') && (!is_readable(get_template_directory().'/assets/fonts/Vazirmatn-Variable.woff2') || !is_readable(get_template_directory().'/assets/fonts/Lalezar-Regular.woff2'))) echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
-  foreach (is_front_page()?['Vazirmatn-Variable.woff2','Lalezar-Regular.woff2']:['Vazirmatn-Variable.woff2'] as $f)
+  foreach (['Vazirmatn-Variable.woff2'] as $f)
     if (file_exists(get_template_directory().'/assets/fonts/'.$f)) echo '<link rel="preload" href="'.esc_url(get_template_directory_uri().'/assets/fonts/'.$f).'" as="font" type="font/woff2" crossorigin>';
 }, 1);
 
@@ -156,7 +169,7 @@ add_action('wp_footer', function () {
   if (!function_exists('is_product') || !is_product() || !bazar_on('sticky_atc')) return;
   $p = wc_get_product(get_queried_object_id());
   if (!$p) return;
-  if (bazar_opt('studio_style') === 'sunrise' && $p->is_type(['simple','variable'])) {
+  if (in_array(bazar_opt('studio_style'), ['sunrise','aftab94'], true) && $p->is_type(['simple','variable'])) {
     if ($p->is_in_stock() && $p->is_purchasable() && !post_password_required($p->get_id())) {
       require get_template_directory().'/inc/sun-buy.php';
     }

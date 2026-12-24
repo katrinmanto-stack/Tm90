@@ -488,12 +488,16 @@ function bazar_banners_html() {
   $out  = '';
   $n    = 0;
   $mosaic = bazar_banners_is_mosaic();
+  $visible = count(array_filter($list,static function($b){return !empty($b['on']);}));
   foreach ($list as $b) {
     if (empty($b['on'])) continue;
     $n++;
     $alt = $b['alt'] !== '' ? $b['alt'] : trim((string) get_post_meta($b['img'], '_wp_attachment_image_alt', true));
     if ($alt === '') $alt = 'بنر ' . $n;
+    $half = $mosaic && ($n-1)%3!==0 && !($n%3===2 && $n===$visible);
+    $sizes = $half ? '(max-width: 1352px) calc(50vw - 21px), 652px' : '(max-width: 1352px) calc(100vw - 32px), 1320px';
     $img = wp_get_attachment_image($b['img'], 'full', false, array(
+      'sizes' => $sizes,
       'alt'      => $alt,
       'loading'  => $n === 1 ? 'eager' : 'lazy',
       'decoding' => 'async',

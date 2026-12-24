@@ -1,0 +1,46 @@
+:root{--p10:#d5ff57;--p10b:#c8b8ff}
+body.pmode .dock{background:#1b1c21;color:white;box-shadow:0 -4px 20px #1112}
+body.pmode .dock button{color:#e1e1ea}
+body.pmode .dock button.on{background:#d5ff57;color:#15161a;border-radius:20px}
+body.pmode .dock button.on .ic{color:#15161a}
+body.pmode .dash .dhero{background:radial-gradient(ellipse at 12% 18%,#473c69,transparent 58%),#1b1b20;border-radius:26px}
+body.pmode .dash .dhero .seg button.on{background:var(--p10);color:#16171b}
+body.pmode .dash .dhero-num b{color:var(--p10)}
+.pulsegrid{background:#17181b;color:white;padding:13px;border-radius:25px;box-shadow:0 10px 24px #1f1b3217}
+.pulsegrid div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pulsegrid button{font-weight:750;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px;padding:8px;border:0;border-radius:16px;background:#28292f;color:#fafafa}
+.pulsegrid button .ic{color:var(--p10b)}
+.pulsegrid>div button:first-child{background:var(--p10);color:#18191b}
+.pulsegrid>div button:nth-child(2){background:var(--p10b);color:#18191b}
+.pulsegrid>div button:nth-child(-n+2) .ic{color:inherit}
+.pulsegrid summary{font-size:13px;text-align:center;padding:12px 0 2px;color:var(--p10);cursor:pointer}
+.pulsegrid details[open] summary{margin-bottom:10px}
+dialog.pulse10{box-sizing:border-box;position:fixed;top:auto;bottom:0;left:0;right:0;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;border:0;border-radius:25px 25px 0 0;padding:0;max-height:92vh;background:#f8f8fa;color:#191a1d;overflow:auto;overscroll-behavior:contain}
+dialog.pulse10::backdrop{background:#11121db8}
+.pulse10 header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 17px;background:#1f2025;color:white;z-index:3}
+.pulse10 .p10body,.sgprice{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:15px 14px calc(17px + env(safe-area-inset-bottom))}
+.pulse10 .btn,.sgprice .btn,.keys10 .btn{min-height:42px;border-radius:14px;white-space:normal;line-height:1.55;padding:9px 5px;color:#23232d;background:#edebf5;font-size:13px}
+.pulse10 .p10body>.btn{padding:10px}
+.pulse10 .p10body>div>.btn{margin:4px;max-width:95%}
+.pulse10 .in,.sgprice .in,.pulse10 textarea{background:white;color:#1c1c22;min-width:0;width:100%;border:1px solid #dcdce7;padding:11px;border-radius:12px}
+.pulse10 input[type=checkbox]{width:21px;height:21px;accent-color:#514481;vertical-align:middle}
+.pulse10 .row10{display:flex;align-items:center;gap:10px}
+.pulse10 .row10 input{max-width:85px}
+.sgprice{background:#f1eefc;border-radius:18px;color:#272332;font-size:13px;padding:12px}
+.sgprice .in{font-weight:750;text-align:center;font-size:17px}
+.sgprice .in:read-only{background:#f9f8ff;color:#633fa2;border-style:dashed}
+.keys10{display:flex;gap:4px;flex-wrap:wrap}
+.keys10 .btn{flex:1;background:white;min-width:38px;box-shadow:0 2px 6px #1913240c}
+.keys10 .btn.on10,.pulse10 .btn.main10,.keys10.ig10 .btn:first-child{color:#1b1c20;background:#d5ff57}
+.p10result{padding:12px;border-radius:16px;background:#25262b;color:#dbff75;font-weight:650;font-size:14px}
+.pulse10.creator10{background:#101113;height:95dvh;max-height:95dvh}
+.creator10 .p10body{padding:0;display:block}
+.creator10 iframe{display:block;width:100%;height:calc(95dvh - 68px);border:0}
+@media(min-width:650px){dialog.pulse10{top:0;bottom:0;left:0;right:0;inset:0;margin:auto;border-radius:25px}.pulsegrid div{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.p10eye{display:inline-flex;align-items:center;justify-content:center;min-height:42px;width:43px;background:#ffffff1a;border:none;color:white;border-radius:16px}
+.p10hidden .dhero-num b,.p10hidden .dhero-sub,.p10hidden .point9{visibility:hidden}
+.p10hidden .dhero-num:before{content:'••••';position:absolute;color:#d5ff57}
+.sg-welcome-art,.sg-brandmark{display:block;flex:none;border-radius:26%;box-shadow:0 6px 16px #131b1033}
+.sg-welcome-art{margin:8px auto 16px}
+.welcome button[type=submit].btn{background:var(--p10);color:#171a11}

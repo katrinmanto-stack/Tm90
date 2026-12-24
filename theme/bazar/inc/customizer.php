@@ -59,3 +59,11 @@ function bazar_customize_register($wp_customize) {
     $wp_customize->add_control($id, $args);
   }
 }
+
+add_action('customize_controls_enqueue_scripts',function(){
+    $base=get_template_directory_uri().'/assets/';
+    wp_enqueue_style('sg-prizes96',$base.'prizes96.css',[],BAZAR_V);
+    wp_enqueue_script('sg-prizes96',$base.'prizes96.js',['customize-controls'],BAZAR_V,true);
+    wp_enqueue_script('sg-prizes96-control',$base.'prizes-wp96.js',['sg-prizes96'],BAZAR_V,true);
+    wp_localize_script('sg-prizes96-control','SG96WP',['url'=>rest_url('bazar/v1/products'),'nonce'=>wp_create_nonce('wp_rest')]);
+});

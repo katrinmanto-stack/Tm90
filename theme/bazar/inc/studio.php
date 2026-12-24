@@ -41,7 +41,7 @@ function bazar_studio_at($position){
         if($b['cta'] && $b['link']) echo '<a class="btn btn-a" href="'.esc_url($b['link']).'">'.esc_html($b['cta']).'</a>';
         echo '</div>';
         if($campaign){
-            if($b['photo']) echo wp_get_attachment_image($b['photo'],'large',false,['class'=>'sg-cover']);
+            if($b['photo']) echo wp_get_attachment_image($b['photo'],'large',false,['class'=>'sg-cover','decoding'=>'async','sizes'=>'(max-width:760px) calc(100vw - 32px), (max-width:1352px) 44vw, 580px']);
         } else {
             $args=$b['kind']==='products'?'ids="'.$b['ids'].'" orderby="post__in"':($b['kind']==='sale'?'on_sale="true"':'orderby="date" order="DESC"');
             echo do_shortcode('[products limit="12" columns="'.$b['columns'].'" '.$args.']');
@@ -50,6 +50,7 @@ function bazar_studio_at($position){
     }
 }
 add_filter('body_class',function($classes){
+    if (bazar_opt('studio_style') === 'aftab94') $classes[]='sg-style-sunrise';
     $classes[]='sg-style-'.sanitize_html_class(bazar_opt('studio_style'));
     return $classes;
 });

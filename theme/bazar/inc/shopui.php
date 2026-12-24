@@ -37,7 +37,7 @@ add_action('woocommerce_before_shop_loop_item_title', function () {
   global $product;
   if (!bazar_on('vis_hover_img') || !$product) return;
   $g = $product->get_gallery_image_ids();
-  if ($g) echo wp_get_attachment_image($g[0], 'woocommerce_thumbnail', false, array('class' => 'bz-img2', 'alt' => ''));
+  if ($g) echo wp_get_attachment_image($g[0], 'woocommerce_thumbnail', false, array('class' => 'bz-img2', 'alt' => '', 'loading'=>'lazy', 'fetchpriority'=>'low', 'decoding'=>'async'));
 }, 12);
 
 add_action('woocommerce_after_shop_loop_item', function () {
@@ -82,14 +82,21 @@ add_action('woocommerce_product_query', function ($q) {
   }
 });
 
-function bazar_bento_html() {
+function bazar_bento_html($first_view=false) {
   if (!bazar_on('bento_on') || !taxonomy_exists('product_cat')) return '';
   $terms = get_terms(array('taxonomy' => 'product_cat', 'orderby' => 'count', 'order' => 'DESC', 'number' => 4, 'parent' => 0, 'hide_empty' => true, 'exclude' => (int) get_option('default_product_cat')));
   if (is_wp_error($terms) || count($terms) < 4) return '';
   $html = '';
   foreach (array_values($terms) as $i => $t) {
-    $img = wp_get_attachment_image_url((int) get_term_meta($t->term_id, 'thumbnail_id', true), 'large');
-    $html .= '<a class="bz-bcard bz-b' . ($i + 1) . '" href="' . esc_url(get_term_link($t)) . '"' . ($img ? ' style="background-image:url(' . esc_url($img) . ')"' : '') . '><b>' . esc_html($t->name) . '</b></a>';
+    $attachment=(int)get_term_meta($t->term_id,'thumbnail_id',true);
+    $lead=$first_view && $i===0;
+    $mobile=($i===0||$i===3)?'calc(100vw - 32px)':'calc(50vw - 21px)';
+    $desktop=$i===3?'(max-width:1352px) 60vw, 786px':($i===0?'(max-width:1352px) 41vw, 522px':'(max-width:1352px) 30vw, 386px');
+    $photo=$attachment?wp_get_attachment_image($attachment,'large',false,[
+      'alt'=>'','class'=>'bz-cover-fast','decoding'=>'async','sizes'=>'(max-width:860px) '.$mobile.', '.$desktop,
+      'loading'=>$lead?'eager':'lazy','fetchpriority'=>$lead?'high':'auto'
+    ]):'';
+    $html.='<a class="bz-bcard bz-b'.($i+1).'" href="'.esc_url(get_term_link($t)).'">'.$photo.'<b>'.esc_html($t->name).'</b></a>';
   }
   return '<section class="wrap bz-bento-sec"><h2>' . esc_html(bazar_opt('bento_title')) . '</h2><div class="bz-bento">' . $html . '</div></section>';
 }

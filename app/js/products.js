@@ -1,4 +1,7 @@
+import {group10} from './group10.js'
 // تب «محصولات»: فهرست، ویرایش، تصاویر و پنل سئو با امتیاز زنده.
+import {priceBox} from './price10.js';
+import {studio10} from './pulse10.js';
 import { bulkPrice, inventory, suggest } from './management.js';
 import { h, debounce } from './dom.js';
 import { icon } from './icons.js';
@@ -14,7 +17,7 @@ const P = { meta: null, items: [], total: 0, page: 0, pages: 0, q: '', status: '
 let host = null, C = null, E = null, listBox = null, bar = null, seoRefs = null, bulkBtn = null;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const nfa = new Intl.NumberFormat('fa-IR');
-const fmt = (v) => { const n = Math.round(+v || 0); return n ? nfa.format(n) : '—'; };
+const fmt = (v) => { const n = Number(v || 0); return n ? nfa.format(n) : '—'; };
 const seoWritable = () => !!(P.meta && P.meta.seo && P.meta.seo.writable);
 
 const AUTO_KEY = 'bazar_auto_seo';
@@ -66,7 +69,9 @@ async function loadList(reset) {
   try {
     const query = { page: String(P.page + 1) };
     if (P.q) query.search = P.q;
-    if (P.status) query.status = P.status;
+    if(P.status==='low')query.stock_below=4;
+    else if(P.status==='empty')query.empty10=1;
+    else if(P.status)query.status=P.status;
     const r = await C.call('/bazar/v1/products', { query });
     if (token !== P.token) return;
     P.items.push(...r.items); P.page = r.page; P.pages = r.pages; P.total = r.total;
@@ -84,9 +89,10 @@ function renderList() {
   listBox = h('div', { class: 'plist', id: 'plist' });
   host.replaceChildren(
     h('section', { class: 'card phead' }, search,
-      h('div', { class: 'prow-chips' }, chip('', 'همه'), chip('publish', 'منتشرشده'), chip('draft', 'پیش‌نویس')),
+      h('div', { class: 'prow-chips' }, chip('', 'همه'), chip('publish', 'منتشرشده'), chip('draft', 'پیش‌نویس'),chip('low','موجودی کم'),chip('empty','ناموجود')),
       h('button', { type: 'button', class: 'btn primary', onclick: () => openEdit(null) }, icon('plus', 18), 'محصول جدید'),
       h('button', { type: 'button', class: 'btn ghost', onclick: () => mountPdfImporter(host, C, renderList) }, 'ورود گروهی از PDF'),
+      h('button',{class:'btn ghost',type:'button',onclick:()=>group10(C,true,()=>loadList(true))},'شارژ سریع موجودی کم'),
       h('button', { type:'button', class:'btn ghost', onclick:()=>bulkPrice(C, P.items, ()=>loadList(true)) }, 'تغییر گروهی قیمت'),
       seoWritable() ? (bulkBtn = h('button', { type: 'button', class: 'btn ghost', onclick: bulkSeo }, icon('wand', 18), 'تکمیل خودکار سئوی محصولات ناقص')) : null),
     listBox);
@@ -110,6 +116,7 @@ function drawList() {
         h('div', { class: 'pname' }, (p.name || '(بدون نام)')+' · #'+p.id),
         h('div', { class: 'pprice' }, ...price, h('small', {}, (P.meta && P.meta.currency) || '')),
         h('div', { class: 'tags' },
+          p.manage_stock&&p.stock_quantity!=null?h('span',{class:'tag'},'موجودی '+nfa.format(p.stock_quantity)):null,
           isVar ? h('span', { class: 'tag', 'data-vtag': '1' }, `چندگزینه‌ای · ${new Intl.NumberFormat('fa-IR').format(p.variations_count || 0)}`) : null,
           p.status !== 'publish' ? h('span', { class: 'tag' }, p.status === 'draft' ? 'پیش‌نویس' : 'در انتظار') : null,
           p.stock_status === 'outofstock' ? h('span', { class: 'tag bad' }, 'ناموجود') : null,
@@ -134,7 +141,7 @@ const blank = () => ({
 function fromServer(p) {
   return {
     name: p.name || '', slug: p.slug || '', status: ['publish', 'draft', 'pending', 'private'].includes(p.status) ? p.status : 'draft',
-    video8:p.video8||'',qa8:p.qa8||'',short_description: p.short_description || '', description: p.description || '', sku: p.sku || '',
+    ...(p.terms10||{}),video8:p.video8||'',qa8:p.qa8||'',short_description: p.short_description || '', description: p.description || '', sku: p.sku || '',
     regular_price: p.regular_price || '', sale_price: p.sale_price || '',
     manage_stock: !!p.manage_stock, stock_quantity: p.stock_quantity == null ? 0 : p.stock_quantity, stock_status: p.stock_status || 'instock',
     categories: p.categories || [], image: p.image && p.image.id ? p.image : { id: 0, url: '', alt: '' }, gallery: p.gallery || [],
@@ -211,6 +218,7 @@ function renderEdit() {
     h('button', { type: 'button', class: 'btn ghost sm', onclick: leaveEdit }, icon('back', 18), 'فهرست محصولات'),
     h('h2', {}, E.id ? 'ویرایش محصول' : 'محصول جدید'));
 
+  if(E.id)top.append(h('button',{class:'btn ghost sm',type:'button',onclick:()=>studio10(C,{...v,id:E.id,price:v.sale_price||v.regular_price})},'ساخت محتوا'));
   function manageInventory(id){
     if(isDirty()||E.busy)return C.toast('اول تغییرات محصول را ذخیره کنید.','warn');
     const productId=E.id;
@@ -254,10 +262,7 @@ function renderEdit() {
   })) : null;
   const price = h('section', { class: 'card' }, h('h2', {}, 'قیمت و موجودی'));
   if (v.edit_prices) {
-    price.append(
-      h('div', { class: 'two' },
-        fld('قیمت (' + ((P.meta && P.meta.currency) || '') + ')', inp(() => v.regular_price, (x) => { v.regular_price = x; touch(); }, { ltr: true, mode: 'decimal', label: 'قیمت' })),
-        fld('قیمت با تخفیف', inp(() => v.sale_price, (x) => { v.sale_price = x; touch(); }, { ltr: true, mode: 'decimal', label: 'قیمت با تخفیف' }))));
+    price.append(priceBox(v,P.meta,touch));
   } else {
     price.append(h('div', { class: 'msg warn' }, 'قیمت این نوع محصول (متغیر/گروهی) را در پیشخوان وردپرس ویرایش کنید.'));
   }
@@ -436,7 +441,7 @@ function payload(v) {
     categories: v.categories, image: v.image.id || 0, gallery: v.gallery.map((g) => g.id), manage_stock: v.manage_stock, alts: {},
   };
   if (v.slug.trim()) o.slug = v.slug.trim();
-  if (v.edit_prices) { o.regular_price = v.regular_price; o.sale_price = v.sale_price; }
+  if (v.edit_prices) { if(P.meta?.profit10 && v.priceTouched) o.terms10={cost:v.cost??'',wanted:v.wanted??'',rate:v.auto?v.rate||'':'',revision10:v.revision10||0}; o.regular_price = v.regular_price; o.sale_price = v.sale_price; }
   if (v.type === 'variable') Object.assign(o, variablePayload(v), { manage_stock: false });
   else if (v.manage_stock) o.stock_quantity = v.stock_quantity; else o.stock_status = v.stock_status;
   [v.image, ...v.gallery].filter((x) => x.id).forEach((x) => { o.alts[x.id] = x.alt || ''; });
@@ -446,6 +451,7 @@ function payload(v) {
 
 export async function saveCurrent() {
   if (!E || E.busy) return;
+  if(E.v.edit_prices&&E.v.priceError){C.toast(E.v.priceError,'bad');return}
   if (!E.v.name.trim()) { C.toast('نام محصول را وارد کنید.', 'bad'); return; }
   if (E.v.type === 'variable') { const ve = checkVariable(E.v); if (ve) { C.toast(ve, 'bad'); E.v.gen = false; return; } }
   let auto = [];
@@ -492,3 +498,5 @@ async function bulkSeo() {
   } catch (e) { C.toast(e.message, 'bad'); }
   finally { if (!E) renderList(); }
 }
+
+export function resetCategories95(){P.meta=null}

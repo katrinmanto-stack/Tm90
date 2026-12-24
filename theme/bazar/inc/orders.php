@@ -312,6 +312,7 @@ function bazar_ord_rest_update($req) {
   $o = bazar_ord_get($req['id']);
   if (!$o) return bazar_ord_not_found();
   $in = bazar_ord_body($req);
+  if(isset($in['expected10']) && ($in['expected10']!==$o->get_status() || !$o->is_paid()))return new WP_Error('sg10_changed','وضعیت تغییر کرده است.',array('status'=>409));
 
   try {
     if (isset($in['status']) && $in['status'] !== '') {
