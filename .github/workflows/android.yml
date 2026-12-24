@@ -1,7 +1,13 @@
-name: android
+name: Android SG Fix
 
 on:
   workflow_dispatch:
+    inputs:
+      source_path:
+        description: 'Optional: ZIP file path or project folder (leave blank for auto)'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -18,12 +24,85 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Extract mobile upload
+      - name: Locate Sungold source v2
         working-directory: .
+        env:
+          PICK: ${{ inputs.source_path }}
         run: |
           set -eu
-          mkdir pulse-build
-          unzip -q Sungold-Source.zip -d pulse-build
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile, BadZipFile
+          from io import BytesIO
+          from hashlib import sha256
+          import os, shutil
+          root = Path.cwd()
+          dest = root / 'pulse-build'
+          marker = 'app/js/price10.js'
+          needed = [marker,'app/index.html','package.json','package-lock.json','capacitor.config.json','tools/install92.py','native92/ShopWatch.java','theme/bazar/style.css','sungold-core/sungold-core.php']
+          def wanted(n):
+              return n.startswith(('app/','theme/bazar/','sungold-core/','assets/','native92/')) or n in needed
+          def unpack(z, prefix, label):
+              print('Selected:', label, prefix)
+              dest.mkdir()
+              for item in z.infolist():
+                  n = item.filename
+                  if not n.startswith(prefix) or item.is_dir(): continue
+                  rel = n[len(prefix):]
+                  if not wanted(rel) or '..' in PurePosixPath(rel).parts: continue
+                  target = dest / rel
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(item) as src, target.open('wb') as out:
+                      shutil.copyfileobj(src,out)
+              raise SystemExit(0)
+          candidates=[]
+          def inspect(raw, label, depth=0):
+              try:
+                  with ZipFile(BytesIO(raw)) as z:
+                      names=set(z.namelist())
+                      for n in sorted(names):
+                          if n.endswith(marker):
+                              prefix=n[:-len(marker)]
+                              if all(prefix+x in names for x in needed):
+                                  if sha256(raw).hexdigest()=='fe548ae290238d57f29c5b3aaf4a57e58161aba694759e07c343666d6cc26e16':
+                                      unpack(z,prefix,label)
+                                  candidates.append((label,raw,prefix))
+                      if depth==0:
+                          for i in z.infolist():
+                              if i.filename.lower().endswith('.zip') and i.file_size<50000000:
+                                  inspect(z.read(i),label+' / '+i.filename,1)
+              except BadZipFile:
+                  print('Invalid ZIP:',label)
+          print('Branch and commit:',os.getenv('GITHUB_REF_NAME'),os.getenv('GITHUB_SHA'))
+          if dest.exists(): raise SystemExit('Rename the existing pulse-build folder in this branch.')
+          choice=os.environ.get('PICK','').strip()
+          if choice:
+              p=(root/choice).resolve()
+              if not p.is_relative_to(root) or not p.exists(): raise SystemExit('Selected path missing in this commit')
+              files=[p] if p.is_file() else []
+              dirs=[p] if p.is_dir() else []
+          else:
+              files=sorted(p for p in root.rglob('*') if p.suffix.lower()=='.zip' and p.is_file() and not p.is_symlink() and '.git' not in p.parts)
+              dirs=[p.parents[2] for p in root.rglob('price10.js') if p.as_posix().endswith('/'+marker)]
+          for p in files:
+              print('Checking:',p.relative_to(root))
+              if p.stat().st_size<=50000000: inspect(p.read_bytes(),str(p.relative_to(root)))
+          if candidates:
+              if len({(sha256(b).digest(),pre) for _,b,pre in candidates})>1: raise SystemExit('Multiple sources. Use Run workflow and specify source_path.')
+              label,raw,pre=candidates[0]
+              with ZipFile(BytesIO(raw)) as z: unpack(z,pre,label)
+          matches=[p for p in dirs if all((p/x).is_file() for x in needed)]
+          if len(matches)!=1: raise SystemExit('Expected one Sungold project. Upload Sungold-Source.zip on this branch or set source_path. Start a NEW run.')
+          p=matches[0]
+          print('Using extracted source:',p)
+          dest.mkdir()
+          for name in ['app','assets','native92','theme/bazar','sungold-core']:
+              shutil.copytree(p/name,dest/name)
+          for name in needed:
+              if not (dest/name).exists():
+                  (dest/name).parent.mkdir(exist_ok=True,parents=True)
+                  shutil.copyfile(p/name,dest/name)
+          PY
           test -f pulse-build/app/js/price10.js
 
       - uses: actions/setup-node@v4
